@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type CSSProperties } from "react";
 import { cn } from "cn";
 
 // The viewer's own clock, in seconds since midnight. Server and first hydration pass use a fixed
@@ -21,7 +21,13 @@ const TICKS = Array.from({ length: 60 }, (_, i) => i);
  * The brand's signature: a station clock showing the viewer's real time, with the red dot of the mark
  * stepping round the face once a minute like a second hand. Decorative apart from the time it states.
  */
-export function StationClock({ className }: { className?: string }) {
+export function StationClock({
+  className,
+  style,
+}: {
+  className?: string;
+  style?: CSSProperties;
+}) {
   const s = useSyncExternalStore(subscribe, secondsOfDay, () => SERVER_SECONDS);
   const hh = Math.floor(s / 3600);
   const mm = Math.floor(s / 60) % 60;
@@ -31,6 +37,7 @@ export function StationClock({ className }: { className?: string }) {
       role="img"
       aria-label={`Your local time, ${pad(hh)}:${pad(mm)}`}
       className={cn("relative aspect-square", className)}
+      style={style}
     >
       <svg viewBox="-10 -10 220 220" className="size-full" aria-hidden>
         <circle
@@ -38,7 +45,7 @@ export function StationClock({ className }: { className?: string }) {
           cy="100"
           r="97"
           fill="var(--card)"
-          stroke="var(--ink)"
+          stroke="var(--foreground)"
           strokeWidth="3"
         />
         {TICKS.map((i) => (
@@ -49,7 +56,7 @@ export function StationClock({ className }: { className?: string }) {
             x2="100"
             y2={i % 5 === 0 ? 25 : 17}
             transform={`rotate(${i * 6} 100 100)`}
-            stroke="var(--ink)"
+            stroke="var(--foreground)"
             strokeWidth={i % 5 === 0 ? 2.6 : 1}
           />
         ))}
@@ -63,7 +70,7 @@ export function StationClock({ className }: { className?: string }) {
                 ? "none"
                 : "transform 180ms cubic-bezier(0.3, 1.5, 0.5, 1)",
           }}
-          className="motion-reduce:!transition-none"
+          className="motion-reduce:transition-none!"
         >
           <circle
             cx="100"

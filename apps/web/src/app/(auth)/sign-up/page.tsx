@@ -1,5 +1,10 @@
+import { ViewTransition } from "react";
 import { AuthForm } from "../auth-form";
 
 export default function SignUpPage() {
-  return <AuthForm mode="sign-up" />;
+  return (
+    <ViewTransition enter="page" exit="page" default="none">
+      <AuthForm mode="sign-up" />
+    </ViewTransition>
+  );
 }

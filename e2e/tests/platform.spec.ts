@@ -11,6 +11,8 @@ async function signUp(page: Page, name: string, email = unique()) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
+  // New accounts land on the dashboard; these tests start from Contacts.
+  await page.getByRole("link", { name: "Contacts" }).click();
   await expect(page.getByRole("heading", { name: "Contacts" })).toBeVisible();
   return {
     email,

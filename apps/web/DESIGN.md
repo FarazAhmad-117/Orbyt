@@ -241,6 +241,17 @@ A 3.2-stroke ring (currentColor) with a signal-red dot riding it at upper right,
 - **Don't** use amber outside ink fields, or red for decoration.
 - **Don't** add shadows beyond the soft landing-board shadow.
 
+## Signed-in App Surface
+
+The app is an Operate surface, so it is friendlier and denser in features than the landing's signage, and it deliberately relaxes some landing rules (decided after the first timetable-style shell tested as cold):
+
+- **Shape and depth:** inside `.app-shell` the base radius is 0.625rem (cards 10px, panels and stat cards `rounded-xl`) with a 1px ring and a faint `shadow-xs`; hover lifts clickable cards by 2px. Avatars and the unread count are round. The landing keeps its 4px, flat rules.
+- **Shell:** an ink rail with a workspace switcher, grouped nav (Customers, Outreach, Automation) and an Inbox unread count; a top bar with search (Ctrl/Cmd + K command palette over pages, quick actions and contacts), a Quick add menu, theme toggle and account menu. On phones the rail is a drawer.
+- **Dashboard:** greeting, four stat cards (people, open pipeline value, tasks due, unread replies), a setup checklist until the workspace is ready to send, pipeline by stage, latest conversations, up next, status and recent activity.
+- **Pages:** contacts are avatar rows with the email as the link; deals are a drag-and-drop board with column totals and arrow buttons for keyboard use; tasks are grouped Overdue, Today, Upcoming, No date; inbox is a two-pane list and chat-style thread.
+- **Still true:** one signal-red primary action per screen, state colour always with its word, tabular numerals, condensed headings, and amber only on ink.
+- **Auth pages** reuse the landing's entrance (rising headline, staggered form) and the live station clock on the ink panel.
+
 ## Not Recorded
 
 - The dark theme exists as tokens only (`.dark` in globals.css) and was not visually inspected; treat it as unverified.

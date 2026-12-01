@@ -193,3 +193,311 @@
     animation: none;
   }
 }
+
+/* Signed-in app: friendlier proportions than the landing page's signage. The :has() reaches portals too,
+   so dialogs and menus match. Each page eases in once when you navigate to it. */
+:root:has(.app-shell) {
+  --radius: 0.625rem;
+}
+@keyframes app-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.app-shell main > * {
+  animation: app-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell main > * {
+    animation: none;
+  }
+}
+
+/* Auth pages: the same entrance as the landing page, minus the wait for a preloader. */
+[data-ready="true"][data-fast] .enter {
+  animation-delay: calc(var(--i, 0) * 90ms + 120ms);
+}
+
+/* ───────── Motion ─────────
+   One authored entrance (preloader curtain → headline words rise), then moments tied to scroll that
+   each move differently. Everything is visible without JS or with reduced motion. */
+@property --n {
+  syntax: "<integer>";
+  initial-value: 0;
+  inherits: false;
+}
+@keyframes intro-count {
+  from {
+    --n: 0;
+  }
+  to {
+    --n: 100;
+  }
+}
+@keyframes intro-curtain {
+  0%,
+  74% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-101%);
+  }
+}
+@keyframes intro-dot {
+  from {
+    transform: rotate(-360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+@keyframes intro-leave {
+  0%,
+  66% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-1.5rem);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes clip-up {
+  from {
+    opacity: 0;
+    clip-path: inset(14% -8px -8px -8px round 0.75rem);
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-8px -8px -8px -8px round 0.75rem);
+    transform: none;
+  }
+}
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: #fff;
+  pointer-events: none;
+  animation: intro-curtain 2.4s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+.intro-inner {
+  animation: intro-leave 2.4s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+.intro-count {
+  counter-reset: n var(--n);
+  animation: intro-count 1.7s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+.intro-count::after {
+  content: counter(n);
+}
+.intro-dot {
+  transform-origin: 16px 16px;
+  animation: intro-dot 1.7s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+html[data-intro="done"] .intro {
+  display: none;
+}
+
+/* A word that rises out of its own line. The wrapper clips; descenders get room via padding. */
+.rise {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+  vertical-align: bottom;
+}
+.rise > span {
+  display: inline-block;
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker 48s linear infinite;
+}
+.ticker:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .rise > span {
+    transform: translateY(110%);
+  }
+  [data-ready="true"] .rise > span,
+  [data-in="true"] .rise > span {
+    animation: rise 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 80ms);
+  }
+  .enter {
+    opacity: 0;
+  }
+  [data-ready="true"] .enter {
+    animation: enter-up 0.95s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 110ms + 450ms);
+  }
+  [data-reveal="clip"] {
+    opacity: 0;
+  }
+  [data-reveal="clip"][data-in="true"] {
+    animation: clip-up 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 110ms);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    display: none;
+  }
+  .ticker-track {
+    animation: none;
+  }
+}
+
+/* Page changes: the old page lifts away, the new one wipes up into place. The header stays put. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page) {
+  animation: 220ms cubic-bezier(0.7, 0, 0.84, 0) both page-out;
+}
+::view-transition-new(.page) {
+  animation: 780ms cubic-bezier(0.16, 1, 0.3, 1) 170ms both page-in;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-1.5rem);
+    filter: blur(4px);
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+    clip-path: inset(10% 0 0 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* Lenis (smooth scroll) housekeeping. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* The board's rows flip when the board scrolls into view, not on page load. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .board-flip {
+    animation: none;
+    opacity: 0;
+  }
+  [data-in="true"] .board-flip {
+    animation: board-flip 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 110ms + 250ms);
+  }
+}
+
+/* Dark theme: sign fields (ink) go deeper than the page so the header, board and bands still read as signs. */
+.dark {
+  --ink: oklch(0.11 0.01 255);
+}
+
+/* Footer: links draw an underline from the left; the giant wordmark's letters lift one by one. */
+.link-slide {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px
+    no-repeat;
+  padding-bottom: 2px;
+  transition:
+    background-size 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.2s;
+}
+.link-slide:hover,
+.link-slide:focus-visible {
+  background-size: 100% 1px;
+}
+/* The clipping boxes reach above the letters; only the letters themselves may take the pointer. */
+.footer-word {
+  pointer-events: none;
+}
+.footer-word .rise {
+  padding-top: 0.14em;
+  margin-top: -0.14em;
+}
+.footer-letter {
+  pointer-events: auto;
+  display: inline-block;
+  transition:
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.25s;
+}
+.footer-letter:hover {
+  transform: translateY(-7%);
+  color: var(--board-amber);
+}
+@media (prefers-reduced-motion: reduce) {
+  .link-slide,
+  .footer-letter {
+    transition: none;
+  }
+}

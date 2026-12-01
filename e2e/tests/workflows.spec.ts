@@ -34,6 +34,8 @@ test("workflow builder: edit a step on the canvas, save, activate, run, and see 
     .fill(`e2e-${Date.now()}-${rand()}@example.test`);
   await page.getByLabel("Password").fill("correct horse battery staple");
   await page.getByRole("button", { name: "Create account" }).click();
+  // New accounts land on the dashboard; this test starts from Contacts.
+  await page.getByRole("link", { name: "Contacts" }).click();
   await expect(page.getByRole("heading", { name: "Contacts" })).toBeVisible();
   const workspaceId = /\/app\/([0-9a-f-]{36})\//.exec(page.url())![1];
   const api = `/api/w/${workspaceId}`;

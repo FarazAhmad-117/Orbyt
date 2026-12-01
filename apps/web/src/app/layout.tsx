@@ -25,7 +25,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${archivo.variable} ${geistMono.variable} h-full antialiased`}
+      // The intro script below sets data-intro before React hydrates.
+      suppressHydrationWarning
     >
+      <head>
+        {/* The boarding screen plays once per browser session; later loads skip it. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(sessionStorage.getItem('orbyt-intro'))document.documentElement.dataset.intro='done';else sessionStorage.setItem('orbyt-intro','1')}catch(e){}",
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
       </body>

@@ -20,7 +20,7 @@ export default function AppIndex() {
   }, [session.isPending, session.data, router]);
   useEffect(() => {
     const first = workspaces.data?.[0];
-    if (first) router.replace(`/app/${first.id}/contacts`);
+    if (first) router.replace(`/app/${first.id}`);
   }, [workspaces.data, router]);
 
   if (workspaces.data?.length === 0)

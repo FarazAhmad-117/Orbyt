@@ -6,6 +6,10 @@ WORKDIR /app
 COPY --chown=node:node . .
 USER node
 RUN pnpm install --frozen-lockfile --filter "@orbyt/web..."
+# Inlined into the pages at build time (sitemap, robots, share-image URLs), so set it per deployment.
+# The default matches lib/site.ts; an empty value would break `new URL()`.
+ARG NEXT_PUBLIC_SITE_URL=http://localhost:3000
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 RUN pnpm --filter "@orbyt/web..." build
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 EXPOSE 3000

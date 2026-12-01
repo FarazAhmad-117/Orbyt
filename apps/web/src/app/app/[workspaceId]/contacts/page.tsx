@@ -5,13 +5,23 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { Download, Search, Upload, UserPlus } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Avatar, PageHeader, Skeleton } from "@/components/app-ui";
+import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -24,12 +34,26 @@ import {
 } from "@/components/ui/table";
 import { api, type Contact, type Page } from "@/lib/api";
 
+const added = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+const secondary = buttonVariants({ variant: "outline" });
+
 export default function ContactsPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const base = `/api/w/${workspaceId}`;
   const qc = useQueryClient();
+  const router = useRouter();
+  const params = useSearchParams();
   const [q, setQ] = useState("");
-  const [adding, setAdding] = useState(false);
+  // `?new=1` (from Quick add and the dashboard) opens the form straight away.
+  const adding = params.get("new") === "1";
+  const setAdding = (open: boolean) =>
+    router.replace(`/app/${workspaceId}/contacts${open ? "?new=1" : ""}`);
 
   const contacts = useInfiniteQuery({
     queryKey: [workspaceId, "contacts", q],
@@ -47,7 +71,7 @@ export default function ContactsPage() {
     onSuccess: () => {
       toast.success("Contact created");
       setAdding(false);
-      void qc.invalidateQueries({ queryKey: [workspaceId, "contacts"] });
+      void qc.invalidateQueries({ queryKey: [workspaceId] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -62,7 +86,7 @@ export default function ContactsPage() {
       toast.success(
         `Imported: ${r.created} new, ${r.updated} updated, ${r.errors.length} errors`,
       );
-      void qc.invalidateQueries({ queryKey: [workspaceId, "contacts"] });
+      void qc.invalidateQueries({ queryKey: [workspaceId] });
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -71,11 +95,11 @@ export default function ContactsPage() {
   const rows = contacts.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <div className="grid gap-6">
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="mr-auto grid gap-1.5">
-          <h1>Contacts</h1>
-          <p className="text-sm text-muted-foreground">
+    <div className="mx-auto grid max-w-7xl gap-6">
+      <PageHeader
+        title="Contacts"
+        description={
+          <>
             Everyone you can reach from this workspace
             {rows.length > 0 && (
               <>
@@ -89,151 +113,214 @@ export default function ContactsPage() {
               </>
             )}
             .
-          </p>
-        </div>
+          </>
+        }
+        actions={
+          <>
+            <label
+              className={`${secondary} cursor-pointer gap-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-signal`}
+            >
+              <Upload aria-hidden />
+              Import CSV
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className="sr-only"
+                aria-label="Import CSV"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void importCsv(f);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <a
+              href={`${base}/contacts/export`}
+              className={`${secondary} gap-2`}
+            >
+              <Download aria-hidden />
+              Export CSV
+            </a>
+            <Button variant="signal" onClick={() => setAdding(true)}>
+              <UserPlus aria-hidden />
+              Add contact
+            </Button>
+          </>
+        }
+      />
+
+      <div className="relative max-w-md">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden
+        />
         <Input
           aria-label="Search contacts"
           placeholder="Search by email or name"
-          className="w-64"
+          className="h-10 pl-9"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <label className="inline-flex h-9 cursor-pointer items-center rounded-md border border-input bg-card px-3.5 text-sm font-semibold transition-colors hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-signal">
-          Import CSV
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            className="sr-only"
-            aria-label="Import CSV"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void importCsv(f);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        <a
-          href={`${base}/contacts/export`}
-          className="inline-flex h-9 items-center rounded-md border border-input bg-card px-3.5 text-sm font-semibold transition-colors hover:bg-muted"
-        >
-          Export CSV
-        </a>
-        <Button
-          variant={adding ? "outline" : "signal"}
-          onClick={() => setAdding((v) => !v)}
-        >
-          {adding ? "Cancel" : "Add contact"}
-        </Button>
       </div>
 
-      {adding && (
-        <Card>
-          <CardHeader>
-            <CardTitle>New contact</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form
-              className="grid gap-4 sm:grid-cols-4 sm:items-end"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const f = new FormData(e.currentTarget);
-                const tags = String(f.get("tags") ?? "")
-                  .split(",")
-                  .map((t) => t.trim())
-                  .filter(Boolean);
-                create.mutate({
-                  email: String(f.get("email")),
-                  name: String(f.get("name") ?? "") || undefined,
-                  tags,
-                });
-              }}
-            >
-              <div className="grid gap-2">
-                <Label htmlFor="c-email">Email</Label>
-                <Input id="c-email" name="email" type="email" required />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="c-name">Name</Label>
-                <Input id="c-name" name="name" />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="c-tags">Tags (comma separated)</Label>
-                <Input id="c-tags" name="tags" />
-              </div>
-              <Button type="submit" disabled={create.isPending}>
-                Save
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      )}
-
-      {!contacts.isLoading && rows.length === 0 ? (
-        <div className="grid max-w-2xl gap-5 rounded-lg border border-dashed border-input bg-card p-8">
-          <div className="grid gap-1.5">
-            <p className="text-xl font-extrabold tracking-[-0.01em] font-stretch-condensed">
-              {q ? `Nothing matches “${q}”.` : "No contacts yet."}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {q
-                ? "Check the spelling, or search by part of an email address."
-                : "Add people one by one, import a CSV (GoHighLevel exports work too), or let a form on your website collect them."}
-            </p>
-          </div>
-          {!q && (
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => setAdding(true)}>Add a contact</Button>
-              <Link
-                href={`/app/${workspaceId}/forms`}
-                className="inline-flex h-9 items-center rounded-md border border-input bg-card px-3.5 text-sm font-semibold transition-colors hover:bg-muted"
-              >
-                Create a form
-              </Link>
-            </div>
-          )}
+      {contacts.isLoading ? (
+        <div className="grid gap-2" aria-busy>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-14 rounded-xl" />
+          ))}
         </div>
+      ) : rows.length === 0 ? (
+        <EmptyState
+          className="max-w-xl rounded-xl"
+          title={q ? `Nothing matches “${q}”.` : "No contacts yet."}
+          actions={
+            !q && (
+              <>
+                <Button variant="signal" onClick={() => setAdding(true)}>
+                  Add your first contact
+                </Button>
+                <Link href={`/app/${workspaceId}/forms`} className={secondary}>
+                  Create a form
+                </Link>
+              </>
+            )
+          }
+        >
+          {q
+            ? "Check the spelling, or search by part of an email address."
+            : "Add people one by one, import a CSV (GoHighLevel exports work too), or let a form on your website collect them."}
+        </EmptyState>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Email</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Tags</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((c) => (
-              <TableRow key={c.id}>
-                <TableCell className="font-medium">
-                  <Link
-                    className="decoration-signal underline-offset-4 hover:underline"
-                    href={`/app/${workspaceId}/contacts/${c.id}`}
-                  >
-                    {c.email}
-                  </Link>
-                </TableCell>
-                <TableCell>{c.name}</TableCell>
-                <TableCell className="space-x-1">
-                  {c.tags.map((t) => (
-                    <Badge key={t.id} variant="secondary">
-                      {t.name}
-                    </Badge>
-                  ))}
-                </TableCell>
+        <div className="overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-5">Name</TableHead>
+                <TableHead className="hidden md:table-cell">Source</TableHead>
+                <TableHead>Tags</TableHead>
+                <TableHead className="hidden pr-5 text-right sm:table-cell">
+                  Added
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {rows.map((c) => (
+                <TableRow key={c.id} className="group/row relative">
+                  <TableCell className="py-3 pl-5">
+                    <div className="flex items-center gap-3">
+                      <Avatar name={c.name} email={c.email} />
+                      <span className="grid min-w-0">
+                        {c.name && (
+                          <span className="truncate font-semibold">
+                            {c.name}
+                          </span>
+                        )}
+                        {/* The email is the link (its name is the address); the pseudo-element stretches it over the whole row. */}
+                        <Link
+                          href={`/app/${workspaceId}/contacts/${c.id}`}
+                          className={`truncate decoration-signal underline-offset-4 outline-none group-hover/row:underline after:absolute after:inset-0 focus-visible:underline ${
+                            c.name ? "text-muted-foreground" : "font-semibold"
+                          }`}
+                        >
+                          {c.email}
+                        </Link>
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="hidden text-muted-foreground md:table-cell">
+                    {c.source}
+                  </TableCell>
+                  <TableCell>
+                    <span className="flex flex-wrap gap-1">
+                      {c.tags.map((t) => (
+                        <Badge key={t.id} variant="secondary">
+                          {t.name}
+                        </Badge>
+                      ))}
+                    </span>
+                  </TableCell>
+                  <TableCell className="tabular hidden pr-5 text-right text-muted-foreground sm:table-cell">
+                    {added(c.createdAt)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
       {contacts.hasNextPage && (
         <Button
           variant="outline"
+          className="justify-self-center"
           onClick={() => contacts.fetchNextPage()}
           disabled={contacts.isFetchingNextPage}
         >
-          Load more
+          {contacts.isFetchingNextPage ? "Loading…" : "Load more"}
         </Button>
       )}
+
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold">New contact</DialogTitle>
+            <DialogDescription>
+              Only an email address is required. You can fill in the rest later.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const tags = String(f.get("tags") ?? "")
+                .split(",")
+                .map((t) => t.trim())
+                .filter(Boolean);
+              create.mutate({
+                email: String(f.get("email")),
+                name: String(f.get("name") ?? "") || undefined,
+                tags,
+              });
+            }}
+          >
+            <div className="grid gap-2">
+              <Label htmlFor="c-email">Email</Label>
+              <Input
+                id="c-email"
+                name="email"
+                type="email"
+                required
+                autoFocus
+                placeholder="ada@example.com"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="c-name">Name</Label>
+              <Input id="c-name" name="name" placeholder="Ada Lovelace" />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="c-tags">Tags (comma separated)</Label>
+              <Input id="c-tags" name="tags" placeholder="lead, conference" />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAdding(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="signal"
+                disabled={create.isPending}
+              >
+                Save
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

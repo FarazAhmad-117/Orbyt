@@ -39,6 +39,8 @@ async function signUp(page: Page) {
     .fill(`e2e-${Date.now()}-${rand()}@example.test`);
   await page.getByLabel("Password").fill("correct horse battery staple");
   await page.getByRole("button", { name: "Create account" }).click();
+  // New accounts land on the dashboard; this test starts from Contacts.
+  await page.getByRole("link", { name: "Contacts" }).click();
   await expect(page.getByRole("heading", { name: "Contacts" })).toBeVisible();
 }
 

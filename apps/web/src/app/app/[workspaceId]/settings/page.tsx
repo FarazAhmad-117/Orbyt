@@ -535,7 +535,7 @@ function ChannelsCard({
 /** A hairline-and-heavy-rule label that groups the cards below it, like a table head. */
 function GroupLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mt-4 border-b-2 border-ink pb-2 text-[0.72rem] font-bold tracking-[0.08em] text-muted-foreground uppercase font-stretch-semi-condensed">
+    <p className="mt-4 border-b-2 border-foreground pb-2 text-[0.72rem] font-bold tracking-[0.08em] text-muted-foreground uppercase font-stretch-semi-condensed">
       {children}
     </p>
   );

@@ -24,11 +24,11 @@ export function InboxSample() {
       aria-label="Sample inbox"
       className="overflow-hidden rounded-lg bg-card ring-1 ring-foreground/20"
     >
-      <div className="flex items-center gap-3 border-b-2 border-ink px-4 py-3 sm:px-6">
+      <div className="flex items-center gap-3 border-b-2 border-foreground px-4 py-3 sm:px-6">
         <h3 className="text-lg font-extrabold tracking-[-0.01em] font-stretch-condensed">
           Inbox
         </h3>
-        <span className="rounded-sm border border-ink/40 px-1.5 py-0.5 text-[0.68rem] font-bold tracking-wider text-muted-foreground uppercase">
+        <span className="rounded-sm border border-foreground/40 px-1.5 py-0.5 text-[0.68rem] font-bold tracking-wider text-muted-foreground uppercase">
           Sample data
         </span>
       </div>

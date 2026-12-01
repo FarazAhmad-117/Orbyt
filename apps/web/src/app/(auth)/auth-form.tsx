@@ -1,19 +1,21 @@
 "use client";
 
+import { ArrowLeft, Check, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
+import { Wordmark } from "@/components/brand";
+import { RiseWords } from "@/components/motion";
+import { ThemeToggle } from "@/components/site-controls";
+import { StationClock } from "@/components/station-clock";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Wordmark } from "@/components/brand";
 import { api, authClient } from "@/lib/api";
 
 /** Where to go after signing in: only same-site paths (blocks `?next=https://evil.test` and `//evil.test`). */
@@ -29,10 +31,20 @@ interface Brand {
   brandColor: string | null;
 }
 
+// What the product does, in the words the rest of the site uses. All of it exists in the app.
+const POINTS = [
+  "Cold email from your own mailboxes, stopping the moment someone replies",
+  "One inbox for email, SMS, WhatsApp and calls",
+  "CRM, deals and workflows in the same app",
+] as const;
+
+const step = (i: number) => ({ "--i": i }) as CSSProperties;
+
 export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
   const [sso, setSso] = useState<{ enabled: boolean; name: string } | null>(
     null,
   );
@@ -95,103 +107,198 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const product = brand?.brandName ?? "Orbyt";
 
   return (
-    <main className="grid min-h-screen md:grid-cols-[5fr_7fr]">
-      <aside className="hidden flex-col justify-between bg-ink p-10 text-white md:flex">
-        <Link href="/" aria-label="Orbyt home">
+    // data-ready starts the headline and form entrance as soon as the page paints.
+    <main
+      data-ready="true"
+      data-fast
+      className="grid min-h-screen md:grid-cols-[5fr_7fr]"
+    >
+      <aside className="relative hidden flex-col justify-between gap-12 overflow-hidden bg-ink p-10 text-white md:flex">
+        <Link href="/" aria-label="Orbyt home" className="relative z-10 w-fit">
           <Wordmark />
         </Link>
-        <p className="max-w-sm text-5xl leading-[0.95] font-extrabold tracking-[-0.012em] text-balance font-stretch-condensed">
-          Every send, reply and follow-up, on schedule.
+        <div className="relative z-10 grid gap-8">
+          <p className="max-w-md text-5xl leading-[0.95] font-extrabold tracking-[-0.012em] text-balance font-stretch-condensed">
+            <RiseWords text="Every send, reply and follow-up, on schedule." />
+          </p>
+          <ul className="grid max-w-sm gap-3 text-sm text-white/80">
+            {POINTS.map((p, i) => (
+              <li key={p} className="enter flex gap-3" style={step(i + 3)}>
+                <Check
+                  className="mt-0.5 size-4 shrink-0 text-board-green"
+                  aria-hidden
+                />
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative z-10 text-sm text-white/60">
+          Open source under AGPL-3.0
         </p>
-        <p className="text-sm text-white/60">Open source under AGPL-3.0</p>
-      </aside>
-      <div className="flex items-center justify-center p-4">
-        <Card
-          className="w-full max-w-sm"
-          style={
-            brand?.brandColor
-              ? { borderTop: `3px solid ${brand.brandColor}` }
-              : undefined
-          }
+        {/* The station clock, in the corner: it shows the visitor's own time. */}
+        <div
+          aria-hidden
+          className="enter pointer-events-none absolute right-10 bottom-20 w-56"
+          style={step(2)}
         >
-          <CardHeader>
-            {brand?.brandLogoUrl && (
-              // eslint-disable-next-line @next/next/no-img-element -- the logo is an arbitrary customer URL
-              <img
-                src={brand.brandLogoUrl}
-                alt={product}
-                className="mb-2 h-10 w-auto self-start"
-              />
-            )}
-            <CardTitle>
+          {/* The face is paper, so its digits must not inherit the panel's white text. */}
+          <StationClock className="w-full text-foreground" />
+        </div>
+      </aside>
+
+      <div className="relative flex flex-col px-4 py-4 sm:px-8">
+        <div className="flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-md py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:invisible"
+          >
+            <ArrowLeft className="size-4" aria-hidden />
+            Back to site
+          </Link>
+          <ThemeToggle className="border-border text-foreground hover:bg-muted" />
+        </div>
+
+        <div className="mx-auto grid w-full max-w-sm flex-1 content-center gap-6 pb-12">
+          {brand?.brandLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- the logo is an arbitrary customer URL
+            <img
+              src={brand.brandLogoUrl}
+              alt={product}
+              className="h-10 w-auto self-start"
+            />
+          ) : (
+            <Link
+              href="/"
+              aria-label="Orbyt home"
+              className="w-fit md:hidden"
+              style={
+                brand?.brandColor ? { color: brand.brandColor } : undefined
+              }
+            >
+              <Wordmark />
+            </Link>
+          )}
+          <div className="enter grid gap-1.5" style={step(0)}>
+            <h1 className="text-4xl leading-none font-extrabold tracking-[-0.02em] font-stretch-condensed">
               {signUp ? "Create your account" : `Sign in to ${product}`}
-            </CardTitle>
-            <CardDescription>
-              {signUp ? "Start with a free workspace." : "Welcome back."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={onSubmit} className="grid gap-4">
-              {signUp && (
-                <div className="grid gap-2">
-                  <Label htmlFor="name">Name</Label>
-                  <Input id="name" name="name" required autoComplete="name" />
-                </div>
-              )}
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
+            </h1>
+            <p className="text-muted-foreground">
+              {signUp
+                ? "Start with a free workspace. No card needed."
+                : "Welcome back. Pick up where you left off."}
+            </p>
+          </div>
+
+          <form onSubmit={onSubmit} className="grid gap-4">
+            {signUp && (
+              <div className="enter grid gap-2" style={step(1)}>
+                <Label htmlFor="name">Name</Label>
                 <Input
-                  id="email"
-                  name="email"
-                  type="email"
+                  id="name"
+                  name="name"
                   required
-                  autoComplete="email"
+                  autoComplete="name"
+                  className="h-11"
                 />
               </div>
-              <div className="grid gap-2">
-                <Label htmlFor="password">Password</Label>
+            )}
+            <div className="enter grid gap-2" style={step(signUp ? 2 : 1)}>
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                className="h-11"
+              />
+            </div>
+            <div className="enter grid gap-2" style={step(signUp ? 3 : 2)}>
+              <Label htmlFor="password">Password</Label>
+              <div className="relative">
                 <Input
                   id="password"
                   name="password"
-                  type="password"
+                  type={show ? "text" : "password"}
                   required
                   minLength={8}
                   autoComplete={signUp ? "new-password" : "current-password"}
+                  className="h-11 pr-11"
                 />
+                <button
+                  type="button"
+                  // Not named "password": the field's own label must stay the only match for it.
+                  aria-label={show ? "Hide characters" : "Show characters"}
+                  aria-pressed={show}
+                  onClick={() => setShow((v) => !v)}
+                  className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  {show ? (
+                    <EyeOff className="size-4" aria-hidden />
+                  ) : (
+                    <Eye className="size-4" aria-hidden />
+                  )}
+                </button>
               </div>
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
+              {signUp && (
+                <p className="text-xs text-muted-foreground">
+                  At least 8 characters.
                 </p>
               )}
-              <Button type="submit" variant="signal" disabled={busy}>
+            </div>
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            )}
+            <div className="enter grid gap-3" style={step(signUp ? 4 : 3)}>
+              <Button type="submit" variant="signal" size="lg" disabled={busy}>
                 {busy ? "Please wait…" : signUp ? "Create account" : "Sign in"}
               </Button>
               {sso?.enabled && !signUp && (
-                <Button type="button" variant="outline" onClick={signInWithSso}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={signInWithSso}
+                >
                   Sign in with {sso.name}
                 </Button>
               )}
-            </form>
-            <p className="mt-4 text-center text-sm text-muted-foreground">
-              {signUp ? (
-                <>
-                  Already have an account?{" "}
-                  <Link href={`/sign-in${nextSuffix}`} className="underline">
-                    Sign in
-                  </Link>
-                </>
-              ) : (
-                <>
-                  New here?{" "}
-                  <Link href={`/sign-up${nextSuffix}`} className="underline">
-                    Create an account
-                  </Link>
-                </>
-              )}
-            </p>
-          </CardContent>
-        </Card>
+            </div>
+          </form>
+
+          <p
+            className="enter text-center text-sm text-muted-foreground"
+            style={step(signUp ? 5 : 4)}
+          >
+            {signUp ? (
+              <>
+                Already have an account?{" "}
+                <Link
+                  href={`/sign-in${nextSuffix}`}
+                  className="link-slide font-semibold text-foreground"
+                >
+                  Sign in
+                </Link>
+              </>
+            ) : (
+              <>
+                New here?{" "}
+                <Link
+                  href={`/sign-up${nextSuffix}`}
+                  className="link-slide font-semibold text-foreground"
+                >
+                  Create an account
+                </Link>
+              </>
+            )}
+          </p>
+        </div>
       </div>
     </main>
   );

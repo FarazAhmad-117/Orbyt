@@ -1,0 +1,57 @@
+# Production stack for ONE server behind nginx (see .github/workflows/deploy.yml).
+# Images are built in CI and pulled here; nothing is built on the server.
+#
+#   docker compose -f docker-compose.prod.yml up -d --wait
+#
+# Needs a .env next to this file (POSTGRES_PASSWORD, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ...;
+# see .env.example). Only the web app is published, on 127.0.0.1, for nginx to proxy to.
+# The API and the database stay on the internal network. No Redis: Orbyt does not use it.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: orbyt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: orbyt
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orbyt -d orbyt"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    image: ghcr.io/${ORBYT_IMAGE_OWNER:-farazahmad-117}/orbyt-api:${ORBYT_TAG:-latest}
+    restart: unless-stopped
+    # Optional features (SMTP, Google/Microsoft, licence key, ...) come straight from .env.
+    env_file: .env
+    environment:
+      # Wins over any DATABASE_URL in .env, which points at a dev machine.
+      DATABASE_URL: postgres://orbyt:${POSTGRES_PASSWORD}@postgres:5432/orbyt
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s # first boot applies database migrations
+
+  web:
+    image: ghcr.io/${ORBYT_IMAGE_OWNER:-farazahmad-117}/orbyt-web:${ORBYT_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:3001
+    ports: ["127.0.0.1:${WEB_PORT:-3100}:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:

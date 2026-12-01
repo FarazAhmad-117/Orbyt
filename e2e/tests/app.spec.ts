@@ -11,6 +11,9 @@ async function signUp(page: Page, name: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
+  // New accounts land on the dashboard; most tests start from Contacts.
+  await expect(page).toHaveURL(/\/app\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: "Contacts" }).click();
   await expect(page.getByRole("heading", { name: "Contacts" })).toBeVisible();
   return email;
 }
@@ -36,7 +39,7 @@ test("sign up, sign out, wrong password rejected, sign back in", async ({
 
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Contacts" })).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/[0-9a-f-]{36}$/);
 });
 
 test("contacts: create, search, detail with note/task/timeline, import/export, delete", async ({
