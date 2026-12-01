@@ -4,6 +4,8 @@
 FROM node:22-alpine
 RUN corepack enable
 WORKDIR /app
+# WORKDIR creates /app as root; pnpm (running as node) writes temp files at its top level.
+RUN chown node:node /app
 COPY --chown=node:node . .
 USER node
 RUN pnpm install --frozen-lockfile --filter "@orbyt/api..."
