@@ -52,6 +52,20 @@ services:
     ports: ["127.0.0.1:${WEB_PORT:-3100}:3000"]
     depends_on:
       api: { condition: service_healthy }
+    # Without this, `up --wait` returns as soon as the container STARTS, and deploy.sh's smoke request
+    # can hit a server that is not accepting connections yet.
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
 volumes:
   pgdata:

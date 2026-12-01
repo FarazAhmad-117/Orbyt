@@ -201,7 +201,7 @@ export default function WorkflowsPage() {
             title="No workflows yet."
             actions={
               <Button variant="signal" onClick={() => setCreating(true)}>
-                New workflow
+                Create your first workflow
               </Button>
             }
           >

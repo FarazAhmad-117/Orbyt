@@ -432,7 +432,7 @@ export default function SequencesPage() {
             title="No sequences yet."
             actions={
               <Button variant="signal" onClick={() => setCreating(true)}>
-                New sequence
+                Create your first sequence
               </Button>
             }
           >
