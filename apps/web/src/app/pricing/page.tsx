@@ -76,7 +76,7 @@ export default function PricingPage() {
         <SiteHeader />
         <main className="flex-1">
           <section className="mx-auto w-full max-w-6xl px-4 pt-12 pb-12 sm:px-6 sm:pt-20">
-            <h1 className="max-w-4xl text-[clamp(2.5rem,8vw,5rem)] leading-[0.95] font-extrabold tracking-[-0.012em] text-balance font-stretch-condensed">
+            <h1 className="max-w-4xl text-[clamp(2.5rem,8vw,5rem)] leading-[0.95] font-extrabold tracking-[-0.04em] text-balance">
               Free to run. Plans only limit workspaces and mailboxes.
             </h1>
             <p className="mt-6 max-w-2xl text-lg text-pretty text-muted-foreground sm:text-xl">
@@ -93,7 +93,7 @@ export default function PricingPage() {
               Plans and limits
             </h2>
             <div
-              className="hidden grid-cols-[15rem_8rem_8rem_1fr] gap-8 border-b-2 border-foreground pb-2 text-[0.72rem] font-bold tracking-[0.08em] text-muted-foreground uppercase md:grid"
+              className="hidden grid-cols-[15rem_8rem_8rem_1fr] gap-8 border-b border-border pb-2 text-[0.72rem] font-bold tracking-[0.08em] text-muted-foreground uppercase md:grid"
               aria-hidden
             >
               <span>Plan</span>
@@ -108,7 +108,7 @@ export default function PricingPage() {
                   className="grid gap-x-8 gap-y-1 border-b border-border py-5 md:grid-cols-[15rem_8rem_8rem_1fr] md:items-baseline"
                 >
                   <div>
-                    <h3 className="text-xl font-extrabold tracking-[-0.01em] font-stretch-condensed">
+                    <h3 className="text-xl font-extrabold tracking-[-0.025em]">
                       {p.name}
                     </h3>
                     <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -151,7 +151,7 @@ export default function PricingPage() {
                   key={q}
                   className="grid gap-1 border-b border-border py-5 md:grid-cols-[1fr_1.4fr] md:gap-8"
                 >
-                  <dt className="text-xl font-extrabold tracking-[-0.01em] font-stretch-condensed">
+                  <dt className="text-xl font-extrabold tracking-[-0.025em]">
                     {q}
                   </dt>
                   <dd className="text-pretty">{a}</dd>
@@ -160,13 +160,16 @@ export default function PricingPage() {
             </dl>
           </section>
 
-          <section className="bg-ink text-white">
-            <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-6 px-4 py-16 sm:px-6">
+          <section className="px-3 pb-12 sm:px-6">
+            <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-6 rounded-[2rem] bg-forest p-8 text-white sm:rounded-[2.75rem] sm:p-12">
               <h2 className={cn(H2, "mr-auto")}>Open a workspace</h2>
               <div className="flex flex-wrap gap-3">
                 <Link
                   href="/sign-up"
-                  className={buttonVariants({ variant: "signal", size: "lg" })}
+                  className={cn(
+                    buttonVariants({ size: "lg" }),
+                    "rounded-full bg-lime px-6 text-ink hover:bg-lime/90",
+                  )}
                 >
                   Create an account
                 </Link>

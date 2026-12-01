@@ -1,9 +1,28 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
+import { Moon, Sun, type LucideIcon } from "lucide-react";
+import { useTheme } from "next-themes";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "cn";
+import { Button } from "@/components/ui/button";
+
+/** Light/dark switch for the signed-in shells. */
+export function ThemeSwitch() {
+  const { resolvedTheme, setTheme } = useTheme();
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Switch between light and dark theme"
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+      className="relative"
+    >
+      <Moon className="absolute scale-100 rotate-0 transition-transform duration-300 dark:scale-0 dark:rotate-90" />
+      <Sun className="absolute scale-0 -rotate-90 transition-transform duration-300 dark:scale-100 dark:rotate-0" />
+    </Button>
+  );
+}
 
 // Small building blocks shared by the signed-in pages, so every screen speaks the same visual language.
 
@@ -68,7 +87,7 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+    <div className="page-span flex flex-wrap items-end gap-x-4 gap-y-3">
       <div className="mr-auto grid min-w-0 gap-1.5">
         <h1>{title}</h1>
         {description && (

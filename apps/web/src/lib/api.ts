@@ -63,6 +63,22 @@ export interface Workspace {
   name: string;
   organizationId: string;
 }
+/** An agency: the organization that owns sub-accounts (workspaces). `role` is the caller's. */
+export interface Org {
+  id: string;
+  name: string;
+  role: "owner" | "admin" | "member";
+}
+/** One sub-account with its headline numbers, as the agency view shows it. */
+export interface SubAccount {
+  id: string;
+  name: string;
+  createdAt: string;
+  contacts: number;
+  openDeals: number;
+  openValueCents: number;
+  members: number;
+}
 export interface Tag {
   id: string;
   name: string;

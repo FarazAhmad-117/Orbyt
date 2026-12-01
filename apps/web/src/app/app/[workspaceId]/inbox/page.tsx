@@ -3,18 +3,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  Inbox,
   MailOpen,
   MessageSquare,
   RefreshCw,
   Send,
   Sparkles,
 } from "lucide-react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Avatar, PageHeader, Skeleton } from "@/components/app-ui";
+import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { api, type Conversation, type MailMessage, type Page } from "@/lib/api";
 
@@ -120,7 +123,7 @@ export default function InboxPage() {
   const items = list.data?.items ?? [];
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-5">
+    <div className="grid gap-5">
       <PageHeader
         title="Inbox"
         description="Replies from email, SMS, WhatsApp and calls, in one place."
@@ -179,7 +182,9 @@ export default function InboxPage() {
                 onClick={() => open(c)}
                 aria-current={selected === c.id ? "true" : undefined}
                 className={`flex w-full items-start gap-3 px-3 py-3 text-left text-sm transition-colors hover:bg-muted/70 ${
-                  selected === c.id ? "bg-muted" : ""
+                  selected === c.id
+                    ? "bg-accent shadow-[inset_3px_0_0_var(--signal)]"
+                    : ""
                 }`}
               >
                 <Avatar
@@ -224,7 +229,9 @@ export default function InboxPage() {
           {list.data && items.length === 0 && (
             <li className="grid justify-items-center gap-2 px-6 py-14 text-center">
               <MailOpen className="size-7 text-muted-foreground" aria-hidden />
-              <span className="font-semibold">Nothing here.</span>
+              <span className="font-semibold">
+                {filter === "open" ? "No open conversations." : "Nothing here."}
+              </span>
               <span className="text-sm text-muted-foreground">
                 {filter === "unread"
                   ? "You have read everything."
@@ -237,17 +244,45 @@ export default function InboxPage() {
         <section
           className={`flex min-h-0 flex-col overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 ${selected ? "" : "hidden lg:flex"}`}
         >
-          {!selected && (
-            <div className="grid flex-1 place-content-center justify-items-center gap-2 p-10 text-center">
-              <MessageSquare
-                className="size-8 text-muted-foreground"
-                aria-hidden
-              />
-              <p className="text-sm text-muted-foreground">
-                Select a conversation.
-              </p>
-            </div>
-          )}
+          {!selected &&
+            (list.data && items.length === 0 && filter === "open" ? (
+              <div className="grid flex-1 place-content-center p-6">
+                <EmptyState
+                  icon={Inbox}
+                  title="Your inbox is empty."
+                  className="shadow-none ring-0"
+                  actions={
+                    <>
+                      <Link
+                        href={`/app/${workspaceId}/mailboxes`}
+                        className={buttonVariants({ variant: "signal" })}
+                      >
+                        Connect a mailbox
+                      </Link>
+                      <Link
+                        href={`/app/${workspaceId}/sequences`}
+                        className={buttonVariants({ variant: "outline" })}
+                      >
+                        Write a sequence
+                      </Link>
+                    </>
+                  }
+                >
+                  Replies to your sequences, texts and calls arrive here, each
+                  one tied to its contact.
+                </EmptyState>
+              </div>
+            ) : (
+              <div className="grid flex-1 place-content-center justify-items-center gap-2 p-10 text-center">
+                <MessageSquare
+                  className="size-8 text-muted-foreground"
+                  aria-hidden
+                />
+                <p className="text-sm text-muted-foreground">
+                  Select a conversation.
+                </p>
+              </div>
+            ))}
           {selected && !thread.data && (
             <div className="grid gap-3 p-5">
               <Skeleton className="h-6 w-2/3" />
@@ -322,12 +357,12 @@ export default function InboxPage() {
                     key={m.id}
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm shadow-xs ${
                       m.direction === "out"
-                        ? "justify-self-end rounded-br-md bg-foreground text-background"
+                        ? "justify-self-end rounded-br-md bg-forest text-white"
                         : "rounded-bl-md bg-card ring-1 ring-foreground/10"
                     }`}
                   >
                     <div
-                      className={`mb-1 flex gap-3 text-xs ${m.direction === "out" ? "text-background/70" : "text-muted-foreground"}`}
+                      className={`mb-1 flex gap-3 text-xs ${m.direction === "out" ? "text-white/70" : "text-muted-foreground"}`}
                     >
                       <span>{m.direction === "out" ? "You" : m.fromEmail}</span>
                       <span className="tabular ml-auto">

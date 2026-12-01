@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Picker } from "@/components/ui/picker";
 import { api, type Entitlements } from "@/lib/api";
 
 const fail = (e: Error) => toast.error(e.message);
@@ -83,14 +84,16 @@ export function InvitationsCard({ workspaceId }: { workspaceId: string }) {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="inv-role">Role</Label>
-            <select
+            <Picker
               id="inv-role"
               name="role"
-              className="rounded-md border bg-transparent p-2 text-sm"
-            >
-              <option value="member">Member</option>
-              <option value="admin">Admin</option>
-            </select>
+              defaultValue="member"
+              className="w-36"
+              options={[
+                { value: "member", label: "Member" },
+                { value: "admin", label: "Admin" },
+              ]}
+            />
           </div>
           <Button type="submit" disabled={invite.isPending}>
             Send invitation

@@ -1,9 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Mail } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/app-ui";
+import { useConfirm } from "@/components/dialogs";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,6 +28,14 @@ const STATUS_STYLE: Record<Check["status"], string> = {
   info: "text-muted-foreground",
 };
 
+// A coloured dot as well as the word, so a result is never told by colour alone.
+const STATUS_DOT: Record<Check["status"], string> = {
+  pass: "bg-ok",
+  warn: "bg-warn",
+  fail: "bg-destructive",
+  info: "bg-foreground/30",
+};
+
 function Server({
   prefix,
   defaultPort,
@@ -35,7 +46,7 @@ function Server({
   title: string;
 }) {
   return (
-    <fieldset className="grid gap-3 rounded-md border p-4 sm:grid-cols-2">
+    <fieldset className="grid gap-3 rounded-lg p-4 ring-1 ring-foreground/15 sm:grid-cols-2">
       <legend className="px-1 text-sm font-medium">{title}</legend>
       <div className="grid gap-2">
         <Label htmlFor={`${prefix}-host`}>{title} host</Label>
@@ -90,6 +101,7 @@ export default function MailboxesPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const base = `/api/w/${workspaceId}`;
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const refresh = () =>
     qc.invalidateQueries({ queryKey: [workspaceId, "mailboxes"] });
   const [adding, setAdding] = useState(false);
@@ -200,28 +212,33 @@ export default function MailboxesPage() {
   });
 
   return (
-    <div className="grid max-w-3xl gap-6">
-      <div className="flex items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold">Mailboxes</h1>
-        {providers.data
-          ?.filter((p) => p.configured)
-          .map((p) => (
+    <div className="page-cols grid gap-6">
+      <PageHeader
+        title="Mailboxes"
+        description="The addresses your sequences send from. Add several to spread the load."
+        actions={
+          <>
+            {providers.data
+              ?.filter((p) => p.configured)
+              .map((p) => (
+                <Button
+                  key={p.provider}
+                  variant="outline"
+                  disabled={connectOAuth.isPending}
+                  onClick={() => connectOAuth.mutate(p.provider)}
+                >
+                  Connect {p.provider === "google" ? "Google" : "Microsoft"}
+                </Button>
+              ))}
             <Button
-              key={p.provider}
-              variant="outline"
-              disabled={connectOAuth.isPending}
-              onClick={() => connectOAuth.mutate(p.provider)}
+              variant={adding ? "outline" : "signal"}
+              onClick={() => setAdding((v) => !v)}
             >
-              Connect {p.provider === "google" ? "Google" : "Microsoft"}
+              {adding ? "Cancel" : "Connect mailbox"}
             </Button>
-          ))}
-        <Button
-          variant={adding ? "outline" : "signal"}
-          onClick={() => setAdding((v) => !v)}
-        >
-          {adding ? "Cancel" : "Connect mailbox"}
-        </Button>
-      </div>
+          </>
+        }
+      />
 
       {adding && (
         <Card>
@@ -315,9 +332,12 @@ export default function MailboxesPage() {
       <div className="grid gap-3">
         {boxes.data?.length === 0 && (
           <EmptyState
+            icon={Mail}
             title="No mailboxes yet."
             actions={
-              <Button onClick={() => setAdding(true)}>Connect a mailbox</Button>
+              <Button variant="signal" onClick={() => setAdding(true)}>
+                Connect a mailbox
+              </Button>
             }
           >
             Connect the mailbox you send from. Credentials are stored encrypted
@@ -326,10 +346,16 @@ export default function MailboxesPage() {
         )}
         {boxes.data?.map((m) => (
           <Card key={m.id}>
-            <CardContent className="flex flex-wrap items-center gap-3 pt-6 text-sm">
-              <div className="mr-auto">
-                <div className="font-medium">{m.email}</div>
-                <div className="text-muted-foreground">
+            <CardContent className="flex flex-wrap items-center gap-3 text-sm">
+              <span
+                aria-hidden
+                className="grid size-10 shrink-0 place-items-center rounded-lg bg-signal/12 text-signal"
+              >
+                <Mail className="size-5" />
+              </span>
+              <div className="mr-auto min-w-0">
+                <div className="truncate text-base font-bold">{m.email}</div>
+                <div className="tabular text-muted-foreground">
                   {m.dailyLimit}/day · {m.hourlyLimit}/hour · {m.smtpHost}
                   {m.authType !== "password" ? ` · ${m.authType} login` : ""}
                   {m.warmupEnabled ? " · warming up" : ""}
@@ -338,7 +364,7 @@ export default function MailboxesPage() {
                   <div className="text-destructive">{m.lastError}</div>
                 )}
               </div>
-              <Badge variant={m.status === "active" ? "secondary" : "default"}>
+              <Badge variant={m.status === "active" ? "ok" : "warn"}>
                 {m.status}
               </Badge>
               <Button
@@ -373,8 +399,15 @@ export default function MailboxesPage() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => {
-                  if (confirm(`Remove ${m.email}?`)) remove.mutate(m.id);
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: `Remove ${m.email}?`,
+                    description:
+                      "Sequences stop sending from this mailbox. Mail already sent stays in your inbox history.",
+                    confirmLabel: "Remove mailbox",
+                    destructive: true,
+                  });
+                  if (ok) remove.mutate(m.id);
                 }}
               >
                 Remove
@@ -427,8 +460,17 @@ export default function MailboxesPage() {
               aria-label={`Results for ${checks.domain}`}
             >
               {checks.items.map((c) => (
-                <li key={c.name} className="grid gap-1 rounded-md border p-3">
-                  <span className={`font-medium ${STATUS_STYLE[c.status]}`}>
+                <li
+                  key={c.name}
+                  className="grid gap-1 rounded-lg bg-muted/50 p-3"
+                >
+                  <span
+                    className={`flex items-center gap-2 font-bold ${STATUS_STYLE[c.status]}`}
+                  >
+                    <span
+                      aria-hidden
+                      className={`size-2 shrink-0 rounded-full ${STATUS_DOT[c.status]}`}
+                    />
                     {c.name}: {c.status}
                   </span>
                   <span>{c.detail}</span>

@@ -1,9 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileText, MessageCircle, Sparkles } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/app-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -100,26 +102,48 @@ function Documents({
           </div>
           <Button
             type="submit"
+            variant="signal"
             className="justify-self-start"
             disabled={add.isPending}
           >
             Add document
           </Button>
         </form>
-        {docs.data?.map((d) => (
-          <div key={d.id} className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="font-medium">{d.title}</span>
-            <span className="text-muted-foreground">{d.size} characters</span>
-            <Button
-              size="sm"
-              variant="outline"
-              className="ml-auto"
-              onClick={() => remove.mutate(d.id)}
-            >
-              Delete
-            </Button>
-          </div>
-        ))}
+        {docs.data?.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            No documents yet. Start with opening hours, prices and the three
+            questions customers ask most.
+          </p>
+        )}
+        {(docs.data?.length ?? 0) > 0 && (
+          <ul className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
+            {docs.data!.map((d) => (
+              <li
+                key={d.id}
+                className="flex flex-wrap items-center gap-3 border-t px-3 py-2.5 text-sm first:border-t-0"
+              >
+                <span
+                  aria-hidden
+                  className="grid size-8 shrink-0 place-items-center rounded-md bg-signal/12 text-signal"
+                >
+                  <FileText className="size-4" />
+                </span>
+                <span className="font-semibold">{d.title}</span>
+                <span className="tabular text-muted-foreground">
+                  {d.size} characters
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="ml-auto"
+                  onClick={() => remove.mutate(d.id)}
+                >
+                  Delete
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
       </CardContent>
     </Card>
   );
@@ -142,7 +166,10 @@ function Ask({ base }: { base: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Try it</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <Sparkles className="size-4 text-signal" aria-hidden />
+          Try it
+        </CardTitle>
       </CardHeader>
       <CardContent className="grid gap-3">
         <form
@@ -159,14 +186,14 @@ function Ask({ base }: { base: string }) {
             placeholder="Ask a question a customer might ask"
             className="min-w-64 flex-1"
           />
-          <Button type="submit" disabled={ask.isPending}>
+          <Button type="submit" variant="signal" disabled={ask.isPending}>
             Ask
           </Button>
         </form>
         {answer && (
           <div
             role="status"
-            className="rounded-md border p-3 text-sm"
+            className="rounded-lg bg-accent p-4 text-sm ring-1 ring-signal/30"
             data-testid="kb-answer"
           >
             <p>{answer.answer}</p>
@@ -217,7 +244,10 @@ function Agents({ base, workspaceId }: { base: string; workspaceId: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Chat agents</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <MessageCircle className="size-4 text-signal" aria-hidden />
+          Chat agents
+        </CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4">
         <p className="text-sm text-muted-foreground">
@@ -251,6 +281,7 @@ function Agents({ base, workspaceId }: { base: string; workspaceId: string }) {
           </div>
           <Button
             type="submit"
+            variant="signal"
             className="justify-self-start"
             disabled={add.isPending}
           >
@@ -258,10 +289,15 @@ function Agents({ base, workspaceId }: { base: string; workspaceId: string }) {
           </Button>
         </form>
         {agents.data?.map((a) => (
-          <div key={a.id} className="grid gap-2 rounded-md border p-3 text-sm">
+          <div
+            key={a.id}
+            className="grid gap-2 rounded-lg bg-muted/50 p-4 text-sm ring-1 ring-foreground/10"
+          >
             <div className="flex flex-wrap items-center gap-3">
-              <span className="mr-auto text-base font-medium">{a.name}</span>
-              <Badge variant={a.status === "active" ? "default" : "secondary"}>
+              <span className="mr-auto text-lg font-extrabold tracking-[-0.01em] font-stretch-condensed">
+                {a.name}
+              </span>
+              <Badge variant={a.status === "active" ? "ok" : "secondary"}>
                 {a.status}
               </Badge>
               <Button
@@ -301,8 +337,11 @@ export default function KnowledgePage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const base = `/api/w/${workspaceId}`;
   return (
-    <div className="grid max-w-3xl gap-6">
-      <h1 className="text-2xl font-semibold">Knowledge &amp; chat</h1>
+    <div className="page-cols grid gap-6">
+      <PageHeader
+        title="Knowledge & chat"
+        description="Teach Orbyt what you know, then let chat agents answer from it."
+      />
       <Documents base={base} workspaceId={workspaceId} />
       <Ask base={base} />
       <Agents base={base} workspaceId={workspaceId} />

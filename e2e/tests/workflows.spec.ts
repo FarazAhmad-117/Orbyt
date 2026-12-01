@@ -52,7 +52,8 @@ test("workflow builder: edit a step on the canvas, save, activate, run, and see 
   await page.getByRole("link", { name: "Workflows" }).click();
   await page.getByRole("button", { name: "New workflow" }).click();
   await page.getByLabel("Name").fill("Welcome flow");
-  await page.locator("#wf-trigger").selectOption("manual");
+  await page.locator("#wf-trigger").click();
+  await page.getByRole("option", { name: "When I run it" }).click();
   await page.getByRole("button", { name: "Create and open editor" }).click();
   await expect(page.getByLabel("Workflow canvas")).toBeVisible();
   await expect(page.getByLabel("Workflow name")).toHaveValue("Welcome flow");

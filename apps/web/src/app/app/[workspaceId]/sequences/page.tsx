@@ -1,9 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Send } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/app-ui";
+import { useConfirm } from "@/components/dialogs";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,9 +57,11 @@ function StatsPanel({ base, id }: { base: string; id: string }) {
     return <p className="text-sm text-muted-foreground">Loading…</p>;
   const s = stats.data;
   const cell = (label: string, value: number | string) => (
-    <div className="rounded-md border p-3 text-center">
-      <div className="text-xl font-semibold">{value}</div>
-      <div className="text-xs text-muted-foreground">{label}</div>
+    <div className="rounded-lg bg-muted/60 p-3 text-center">
+      <div className="tabular text-2xl leading-none font-extrabold tracking-[-0.02em] font-stretch-condensed">
+        {value}
+      </div>
+      <div className="mt-1 text-xs text-muted-foreground">{label}</div>
     </div>
   );
   return (
@@ -91,6 +96,7 @@ export default function SequencesPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const base = `/api/w/${workspaceId}`;
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const refresh = () =>
     qc.invalidateQueries({ queryKey: [workspaceId, "sequences"] });
   const fail = (e: Error) => toast.error(e.message);
@@ -167,16 +173,19 @@ export default function SequencesPage() {
   });
 
   return (
-    <div className="grid max-w-3xl gap-6">
-      <div className="flex items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold">Sequences</h1>
-        <Button
-          variant={creating ? "outline" : "signal"}
-          onClick={() => setCreating((v) => !v)}
-        >
-          {creating ? "Cancel" : "New sequence"}
-        </Button>
-      </div>
+    <div className="page-cols grid gap-6">
+      <PageHeader
+        title="Sequences"
+        description="Emails that go out on a schedule and stop the moment someone replies."
+        actions={
+          <Button
+            variant={creating ? "outline" : "signal"}
+            onClick={() => setCreating((v) => !v)}
+          >
+            {creating ? "Cancel" : "New sequence"}
+          </Button>
+        }
+      />
 
       {creating && (
         <Card>
@@ -419,9 +428,12 @@ export default function SequencesPage() {
       <div className="grid gap-3">
         {sequences.data?.length === 0 && (
           <EmptyState
+            icon={Send}
             title="No sequences yet."
             actions={
-              <Button onClick={() => setCreating(true)}>New sequence</Button>
+              <Button variant="signal" onClick={() => setCreating(true)}>
+                New sequence
+              </Button>
             }
           >
             A sequence is a series of emails that sends inside working hours and
@@ -430,15 +442,15 @@ export default function SequencesPage() {
         )}
         {sequences.data?.map((s) => (
           <Card key={s.id}>
-            <CardContent className="grid gap-3 pt-6">
+            <CardContent className="grid gap-3">
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="mr-auto text-base font-medium">{s.name}</span>
-                <Badge
-                  variant={s.status === "active" ? "default" : "secondary"}
-                >
+                <span className="mr-auto text-lg font-extrabold tracking-[-0.01em] font-stretch-condensed">
+                  {s.name}
+                </span>
+                <Badge variant={s.status === "active" ? "ok" : "secondary"}>
                   {s.status}
                 </Badge>
-                <span className="text-muted-foreground">
+                <span className="tabular text-muted-foreground">
                   {s.steps.length} step(s)
                 </span>
                 {s.status === "active" ? (
@@ -452,6 +464,7 @@ export default function SequencesPage() {
                 ) : (
                   <Button
                     size="sm"
+                    variant="signal"
                     onClick={() => act.mutate({ id: s.id, action: "activate" })}
                   >
                     Activate
@@ -474,9 +487,15 @@ export default function SequencesPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => {
-                    if (confirm(`Delete "${s.name}" and its enrollments?`))
-                      remove.mutate(s.id);
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: `Delete "${s.name}"?`,
+                      description:
+                        "Everyone enrolled in it stops receiving its emails. This cannot be undone.",
+                      confirmLabel: "Delete sequence",
+                      destructive: true,
+                    });
+                    if (ok) remove.mutate(s.id);
                   }}
                 >
                   Delete

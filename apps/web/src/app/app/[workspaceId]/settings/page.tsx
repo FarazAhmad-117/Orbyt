@@ -1,12 +1,16 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "next/navigation";
+import { Bot, Copy, Database, Plug, UsersRound } from "lucide-react";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/app-ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Picker } from "@/components/ui/picker";
 import { Label } from "@/components/ui/label";
 import {
   AuditCard,
@@ -142,18 +146,15 @@ function AiCard({ base, workspaceId }: { base: string; workspaceId: string }) {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="ai-kind">Provider</Label>
-            <select
+            <Picker
               id="ai-kind"
-              className="rounded-md border bg-transparent p-2 text-sm"
               value={kind}
-              onChange={(e) =>
-                setKind(e.target.value as AiProvider["provider"])
-              }
-            >
-              {Object.keys(DEFAULT_MODELS).map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
+              onValueChange={(v) => setKind(v as AiProvider["provider"])}
+              options={Object.keys(DEFAULT_MODELS).map((p) => ({
+                value: p,
+                label: p,
+              }))}
+            />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="ai-model">Model</Label>
@@ -335,14 +336,16 @@ function TeamCard({
           </div>
           <div className="grid gap-2">
             <Label htmlFor="tm-role">Role</Label>
-            <select
+            <Picker
               id="tm-role"
               name="role"
-              className="rounded-md border bg-transparent p-2 text-sm"
-            >
-              <option value="member">Member</option>
-              <option value="admin">Admin</option>
-            </select>
+              defaultValue="member"
+              className="w-36"
+              options={[
+                { value: "member", label: "Member" },
+                { value: "admin", label: "Admin" },
+              ]}
+            />
           </div>
           <Button type="submit" disabled={add.isPending}>
             Add
@@ -440,16 +443,16 @@ function ChannelsCard({
         >
           <div className="grid gap-2">
             <Label htmlFor="ch-type">Type</Label>
-            <select
+            <Picker
               id="ch-type"
-              className="rounded-md border bg-transparent p-2 text-sm"
               value={type}
-              onChange={(e) => setType(e.target.value as Channel["type"])}
-            >
-              <option value="twilio_sms">Twilio SMS</option>
-              <option value="twilio_whatsapp">Twilio WhatsApp</option>
-              <option value="retell">Retell voice</option>
-            </select>
+              onValueChange={(v) => setType(v as Channel["type"])}
+              options={[
+                { value: "twilio_sms", label: "Twilio SMS" },
+                { value: "twilio_whatsapp", label: "Twilio WhatsApp" },
+                { value: "retell", label: "Retell voice" },
+              ]}
+            />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="ch-name">Name</Label>
@@ -532,17 +535,18 @@ function ChannelsCard({
   );
 }
 
-/** A hairline-and-heavy-rule label that groups the cards below it, like a table head. */
-function GroupLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-4 border-b-2 border-foreground pb-2 text-[0.72rem] font-bold tracking-[0.08em] text-muted-foreground uppercase font-stretch-semi-condensed">
-      {children}
-    </p>
-  );
-}
+// The settings areas, each on its own tab (`?tab=`), so a link can point straight at one.
+const SECTIONS = [
+  ["connect", "Integrations", "API keys, webhooks, custom fields", Plug],
+  ["people", "Team & plan", "People, invitations, plan, branding", UsersRound],
+  ["providers", "AI & channels", "AI providers, SMS, WhatsApp, voice", Bot],
+  ["data", "Data & tags", "Import, tags", Database],
+] as const;
 
 export default function SettingsPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
+  const tab = useSearchParams().get("tab");
+  const section = SECTIONS.find(([id]) => id === tab)?.[0] ?? "connect";
   const base = `/api/w/${workspaceId}`;
   const qc = useQueryClient();
   const refresh = () =>
@@ -612,259 +616,337 @@ export default function SettingsPage() {
   });
 
   return (
-    <div className="grid max-w-3xl gap-6">
-      <h1 className="text-2xl font-semibold">Settings</h1>
+    <div className="grid gap-6">
+      <PageHeader
+        title="Settings"
+        description="Keys, webhooks, people, plan, providers and your data."
+      />
 
       {secret && (
-        <div role="status" className="rounded-md bg-ink p-4 text-sm text-white">
-          <p className="font-medium">
+        <div
+          role="status"
+          className="page-span rounded-xl bg-forest p-5 text-sm text-white shadow-xs ring-1 ring-lime/30"
+        >
+          <p className="font-bold">
             {secret.label} — copy it now, it will not be shown again.
           </p>
           <code
-            className="mt-2 block rounded bg-black/30 p-2 font-mono break-all text-board-amber"
+            className="mt-3 block rounded-lg bg-ink p-3 font-mono break-all text-lime"
             data-testid="secret"
           >
             {secret.value}
           </code>
-          <Button
-            size="sm"
-            variant="outline"
-            className="mt-2 border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
-            onClick={() => setSecret(null)}
-          >
-            Done
-          </Button>
+          <div className="mt-3 flex gap-2">
+            <Button
+              size="sm"
+              variant="signal"
+              onClick={() =>
+                navigator.clipboard
+                  .writeText(secret.value)
+                  .then(() => toast.success("Copied"))
+                  .catch(() => toast.error("Could not copy"))
+              }
+            >
+              <Copy aria-hidden />
+              Copy
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              onClick={() => setSecret(null)}
+            >
+              Done
+            </Button>
+          </div>
         </div>
       )}
 
-      <GroupLabel>Connect and extend</GroupLabel>
-      <Card>
-        <CardHeader>
-          <CardTitle>API keys</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const el = e.currentTarget.elements.namedItem(
-                "name",
-              ) as HTMLInputElement;
-              createKey.mutate(el.value);
-              el.value = "";
-            }}
-          >
-            <Input
-              name="name"
-              aria-label="API key name"
-              placeholder="Key name"
-              required
-            />
-            <Button type="submit">Create key</Button>
-          </form>
-          {keys.data?.map((k) => (
-            <div key={k.id} className="flex items-center gap-3 text-sm">
-              <span className="font-medium">{k.name}</span>
-              <code className="text-muted-foreground">{k.prefix}…</code>
-              <Button
-                size="sm"
-                variant="outline"
-                className="ml-auto"
-                onClick={() => del.mutate(`api-keys/${k.id}`)}
-              >
-                Revoke
-              </Button>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Webhooks</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          <form
-            className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              createHook.mutate({
-                url: String(f.get("url")),
-                events: String(f.get("events") || "*")
-                  .split(",")
-                  .map((s) => s.trim())
-                  .filter(Boolean),
-              });
-              e.currentTarget.reset();
-            }}
-          >
-            <div className="grid gap-2">
-              <Label htmlFor="wh-url">URL</Label>
-              <Input
-                id="wh-url"
-                name="url"
-                type="url"
-                required
-                placeholder="https://example.com/hook"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="wh-events">Events (comma separated, or *)</Label>
-              <Input
-                id="wh-events"
-                name="events"
-                placeholder="contact.created, deal.won"
-              />
-            </div>
-            <Button type="submit">Add webhook</Button>
-          </form>
-          {hooks.data?.map((h) => (
-            <div
-              key={h.id}
-              className="flex flex-wrap items-center gap-3 text-sm"
+      <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
+        <nav
+          aria-label="Settings sections"
+          className="grid grid-cols-2 gap-1 lg:sticky lg:top-20 lg:grid-cols-1"
+        >
+          {SECTIONS.map(([id, label, hint, Icon]) => (
+            <Link
+              key={id}
+              href={`/app/${workspaceId}/settings?tab=${id}`}
+              replace
+              scroll={false}
+              aria-current={section === id ? "page" : undefined}
+              className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+                section === id
+                  ? "bg-accent font-semibold text-foreground shadow-[inset_3px_0_0_var(--signal)]"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
             >
-              <span className="break-all">{h.url}</span>
-              <code className="text-muted-foreground">
-                {h.events.join(", ")}
-              </code>
-              <Button
-                size="sm"
-                variant="outline"
-                className="ml-auto"
-                onClick={() => testHook.mutate(h.id)}
-              >
-                Send test
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => del.mutate(`webhooks/${h.id}`)}
-              >
-                Delete
-              </Button>
-            </div>
+              <Icon className="size-4 shrink-0" aria-hidden />
+              <span className="grid">
+                {label}
+                <span className="hidden text-[0.7rem] font-normal text-muted-foreground lg:block">
+                  {hint}
+                </span>
+              </span>
+            </Link>
           ))}
-        </CardContent>
-      </Card>
+        </nav>
+        {/* One column: next to the section menu there is not room for two without squeezing the forms. */}
+        <div className="grid max-w-4xl gap-6">
+          {section === "connect" && (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle>API keys</CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-3">
+                  <form
+                    className="flex gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const el = e.currentTarget.elements.namedItem(
+                        "name",
+                      ) as HTMLInputElement;
+                      createKey.mutate(el.value);
+                      el.value = "";
+                    }}
+                  >
+                    <Input
+                      name="name"
+                      aria-label="API key name"
+                      placeholder="Key name"
+                      required
+                    />
+                    <Button type="submit">Create key</Button>
+                  </form>
+                  {keys.data?.map((k) => (
+                    <div key={k.id} className="flex items-center gap-3 text-sm">
+                      <span className="font-medium">{k.name}</span>
+                      <code className="text-muted-foreground">{k.prefix}…</code>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="ml-auto"
+                        onClick={() => del.mutate(`api-keys/${k.id}`)}
+                      >
+                        Revoke
+                      </Button>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Custom fields</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          <form
-            className="grid gap-2 sm:grid-cols-4 sm:items-end"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              const options = String(f.get("options") ?? "")
-                .split(",")
-                .map((s) => s.trim())
-                .filter(Boolean);
-              createField.mutate({
-                key: String(f.get("key")),
-                label: String(f.get("label")),
-                type: String(f.get("type")),
-                ...(options.length ? { options } : {}),
-              });
-              e.currentTarget.reset();
-            }}
-          >
-            <div className="grid gap-2">
-              <Label htmlFor="cf-key">Key</Label>
-              <Input
-                id="cf-key"
-                name="key"
-                required
-                pattern="[a-z][a-z0-9_]*"
-                placeholder="plan"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="cf-label">Label</Label>
-              <Input id="cf-label" name="label" required placeholder="Plan" />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="cf-type">Type</Label>
-              <select
-                id="cf-type"
-                name="type"
-                className="rounded-md border bg-transparent p-2 text-sm"
-              >
-                {["text", "number", "date", "boolean", "select"].map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="cf-options">Options (select)</Label>
-              <Input id="cf-options" name="options" placeholder="free, pro" />
-            </div>
-            <Button
-              type="submit"
-              className="sm:col-span-4 sm:justify-self-start"
-            >
-              Add field
-            </Button>
-          </form>
-          {fields.data?.map((f) => (
-            <div key={f.id} className="flex items-center gap-3 text-sm">
-              <span className="font-medium">{f.label}</span>
-              <code className="text-muted-foreground">
-                {f.key} · {f.type}
-              </code>
-              <Button
-                size="sm"
-                variant="outline"
-                className="ml-auto"
-                onClick={() => del.mutate(`custom-fields/${f.id}`)}
-              >
-                Delete
-              </Button>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Webhooks</CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-3">
+                  <form
+                    className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = new FormData(e.currentTarget);
+                      createHook.mutate({
+                        url: String(f.get("url")),
+                        events: String(f.get("events") || "*")
+                          .split(",")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      });
+                      e.currentTarget.reset();
+                    }}
+                  >
+                    <div className="grid gap-2">
+                      <Label htmlFor="wh-url">URL</Label>
+                      <Input
+                        id="wh-url"
+                        name="url"
+                        type="url"
+                        required
+                        placeholder="https://example.com/hook"
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="wh-events">
+                        Events (comma separated, or *)
+                      </Label>
+                      <Input
+                        id="wh-events"
+                        name="events"
+                        placeholder="contact.created, deal.won"
+                      />
+                    </div>
+                    <Button type="submit">Add webhook</Button>
+                  </form>
+                  {hooks.data?.map((h) => (
+                    <div
+                      key={h.id}
+                      className="flex flex-wrap items-center gap-3 text-sm"
+                    >
+                      <span className="break-all">{h.url}</span>
+                      <code className="text-muted-foreground">
+                        {h.events.join(", ")}
+                      </code>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="ml-auto"
+                        onClick={() => testHook.mutate(h.id)}
+                      >
+                        Send test
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => del.mutate(`webhooks/${h.id}`)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
 
-      <GroupLabel>People and plan</GroupLabel>
-      <TeamCard base={base} workspaceId={workspaceId} />
-      <InvitationsCard workspaceId={workspaceId} />
-      <PlanCard workspaceId={workspaceId} />
-      <BrandingCard workspaceId={workspaceId} />
-      <AuditCard workspaceId={workspaceId} />
-      <GroupLabel>Providers and channels</GroupLabel>
-      <AiCard base={base} workspaceId={workspaceId} />
-      <ChannelsCard base={base} workspaceId={workspaceId} />
-      <GroupLabel>Your data</GroupLabel>
-      <ImportCard workspaceId={workspaceId} />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Tags</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          {tags.data?.length === 0 && (
-            <span className="text-sm text-muted-foreground">
-              No tags yet. Add them on a contact.
-            </span>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Custom fields</CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-3">
+                  <form
+                    className="grid gap-2 sm:grid-cols-4 sm:items-end"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = new FormData(e.currentTarget);
+                      const options = String(f.get("options") ?? "")
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean);
+                      createField.mutate({
+                        key: String(f.get("key")),
+                        label: String(f.get("label")),
+                        type: String(f.get("type")),
+                        ...(options.length ? { options } : {}),
+                      });
+                      e.currentTarget.reset();
+                    }}
+                  >
+                    <div className="grid gap-2">
+                      <Label htmlFor="cf-key">Key</Label>
+                      <Input
+                        id="cf-key"
+                        name="key"
+                        required
+                        pattern="[a-z][a-z0-9_]*"
+                        placeholder="plan"
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="cf-label">Label</Label>
+                      <Input
+                        id="cf-label"
+                        name="label"
+                        required
+                        placeholder="Plan"
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="cf-type">Type</Label>
+                      <Picker
+                        id="cf-type"
+                        name="type"
+                        defaultValue="text"
+                        options={[
+                          "text",
+                          "number",
+                          "date",
+                          "boolean",
+                          "select",
+                        ].map((t) => ({ value: t, label: t }))}
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="cf-options">Options (select)</Label>
+                      <Input
+                        id="cf-options"
+                        name="options"
+                        placeholder="free, pro"
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      className="sm:col-span-4 sm:justify-self-start"
+                    >
+                      Add field
+                    </Button>
+                  </form>
+                  {fields.data?.map((f) => (
+                    <div key={f.id} className="flex items-center gap-3 text-sm">
+                      <span className="font-medium">{f.label}</span>
+                      <code className="text-muted-foreground">
+                        {f.key} · {f.type}
+                      </code>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="ml-auto"
+                        onClick={() => del.mutate(`custom-fields/${f.id}`)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            </>
           )}
-          {tags.data?.map((t) => (
-            <span
-              key={t.id}
-              className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm"
-            >
-              {t.name}
-              <button
-                aria-label={`Delete tag ${t.name}`}
-                onClick={() => del.mutate(`tags/${t.id}`)}
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </CardContent>
-      </Card>
+          {section === "people" && (
+            <>
+              <TeamCard base={base} workspaceId={workspaceId} />
+              <InvitationsCard workspaceId={workspaceId} />
+              <PlanCard workspaceId={workspaceId} />
+              <BrandingCard workspaceId={workspaceId} />
+              <AuditCard workspaceId={workspaceId} />
+            </>
+          )}
+          {section === "providers" && (
+            <>
+              <AiCard base={base} workspaceId={workspaceId} />
+              <ChannelsCard base={base} workspaceId={workspaceId} />
+            </>
+          )}
+          {section === "data" && (
+            <>
+              <ImportCard workspaceId={workspaceId} />
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tags</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-2">
+                  {tags.data?.length === 0 && (
+                    <span className="text-sm text-muted-foreground">
+                      No tags yet. Add them on a contact.
+                    </span>
+                  )}
+                  {tags.data?.map((t) => (
+                    <span
+                      key={t.id}
+                      className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm"
+                    >
+                      {t.name}
+                      <button
+                        aria-label={`Delete tag ${t.name}`}
+                        onClick={() => del.mutate(`tags/${t.id}`)}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

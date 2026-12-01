@@ -41,14 +41,14 @@ pnpm --filter @orbyt/api dev
 pnpm --filter @orbyt/web dev`;
 
 const STEP_NUMBER =
-  "tabular inline-grid size-12 place-items-center rounded-sm bg-foreground text-xl font-extrabold text-background font-stretch-condensed";
+  "tabular inline-grid size-11 place-items-center rounded-full bg-signal text-xl font-extrabold text-signal-foreground font-heading";
 const STEP_ROW =
   "grid gap-4 border-b border-border py-8 md:grid-cols-[6rem_1fr] md:gap-8";
 const STEP_TITLE = cn(H2, "text-3xl sm:text-3xl");
 
 function Code({ children }: { children: string }) {
   return (
-    <pre className="overflow-x-auto rounded-md bg-ink p-4 font-mono text-sm leading-relaxed text-white">
+    <pre className="overflow-x-auto rounded-2xl bg-ink p-5 font-mono text-sm leading-relaxed text-white">
       <code>{children}</code>
     </pre>
   );
@@ -61,7 +61,7 @@ export default function SelfHostPage() {
         <SiteHeader />
         <main className="flex-1">
           <section className="mx-auto w-full max-w-6xl px-4 pt-12 pb-12 sm:px-6 sm:pt-20">
-            <h1 className="max-w-4xl text-[clamp(2.5rem,8vw,5rem)] leading-[0.95] font-extrabold tracking-[-0.012em] text-balance font-stretch-condensed">
+            <h1 className="max-w-4xl text-[clamp(2.5rem,8vw,5rem)] leading-[0.95] font-extrabold tracking-[-0.04em] text-balance">
               You run it. You keep it.
             </h1>
             <p className="mt-6 max-w-2xl text-lg text-pretty text-muted-foreground sm:text-xl">
@@ -74,10 +74,10 @@ export default function SelfHostPage() {
             aria-labelledby="status"
             className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6"
           >
-            <div className="rounded-md border-l-4 border-foreground bg-muted p-5">
+            <div className="rounded-2xl bg-accent p-6">
               <h2
                 id="status"
-                className="text-lg font-extrabold font-stretch-condensed"
+                className="text-lg font-extrabold tracking-[-0.02em]"
               >
                 Where it stands
               </h2>
@@ -91,7 +91,7 @@ export default function SelfHostPage() {
           </section>
 
           <section className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
-            <ol className="border-t-2 border-foreground">
+            <ol className="border-t">
               <li className={STEP_ROW}>
                 <span className={STEP_NUMBER}>01</span>
                 <div className="grid gap-3">
@@ -181,8 +181,8 @@ export default function SelfHostPage() {
             </ol>
           </section>
 
-          <section className="bg-ink text-white">
-            <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-6 px-4 py-16 sm:px-6">
+          <section className="px-3 pb-12 sm:px-6">
+            <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-6 rounded-[2rem] bg-forest p-8 text-white sm:rounded-[2.75rem] sm:p-12">
               <h2 className={cn(H2, "mr-auto")}>Plans and limits</h2>
               <Link
                 href="/pricing"

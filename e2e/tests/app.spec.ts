@@ -55,7 +55,7 @@ test("contacts: create, search, detail with note/task/timeline, import/export, d
   await expect(
     page.getByRole("link", { name: "ada@example.com" }),
   ).toBeVisible();
-  await expect(page.getByText("vip")).toBeVisible();
+  await expect(page.getByRole("table").getByText("vip")).toBeVisible();
 
   // CSV import (upsert + new row), then search.
   await page.getByLabel("Import CSV").setInputFiles({
@@ -99,8 +99,11 @@ test("contacts: create, search, detail with note/task/timeline, import/export, d
   await expect(page.getByText("note.added")).toBeVisible();
   await expect(page.getByText("contact.created").first()).toBeVisible();
 
-  page.once("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "Delete" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete contact" })
+    .click();
   await expect(page.getByRole("heading", { name: "Contacts" })).toBeVisible();
   await expect(page.getByRole("link", { name: "ada@example.com" })).toHaveCount(
     0,
@@ -210,20 +213,66 @@ test("agency mode: create a client workspace and switch between workspaces", asy
     page.getByRole("link", { name: "in-default@example.com" }),
   ).toBeVisible();
 
-  page.once("dialog", (d) => void d.accept("Client Acme"));
-  await page.getByRole("button", { name: "New workspace" }).click();
-  await expect(page.getByLabel("Workspace")).toContainText("Client Acme");
+  await page.getByRole("button", { name: "Sub-account", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Create sub-account" }).click();
+  await page.getByLabel("Sub-account name").fill("Client Acme");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Create sub-account" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Sub-account", exact: true }),
+  ).toContainText("Client Acme");
   // The new workspace starts empty: data is per workspace.
   await expect(page.getByText("No contacts yet.")).toBeVisible();
 
   // Team management lives in Settings; the owner is listed as an admin.
   await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Team & plan" }).click();
   await expect(page.getByText("admin", { exact: true })).toBeVisible();
 
   // Switching back shows the original contact.
-  await page.getByLabel("Workspace").selectOption({ label: "Default" });
+  await page.getByRole("button", { name: "Sub-account", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Default" }).click();
   await page.getByRole("link", { name: "Contacts" }).click();
   await expect(
     page.getByRole("link", { name: "in-default@example.com" }),
+  ).toBeVisible();
+
+  // Agency view: every sub-account with its numbers, and rename, delete and create from one place.
+  await page.getByRole("button", { name: "Sub-account", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Agency view" }).click();
+  await expect(page).toHaveURL(/\/app\/agency$/);
+  await expect(
+    page.getByRole("heading", { name: "Sub-accounts" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Default" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Actions for Client Acme" }).click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  await page.getByLabel("Sub-account name").fill("Client Beta");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Client Beta" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Actions for Client Beta" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete sub-account" })
+    .click();
+  await expect(page.getByRole("heading", { name: "Client Beta" })).toHaveCount(
+    0,
+  );
+
+  await page.getByRole("button", { name: "Create sub-account" }).click();
+  await page.getByLabel("Sub-account name").fill("Client Gamma");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Create sub-account" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Client Gamma" }),
   ).toBeVisible();
 });

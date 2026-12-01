@@ -7,12 +7,17 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-archivo);
+  --font-sans: var(--font-geist);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display);
+  --font-serif: var(--font-instrument);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
+  --color-forest: var(--forest);
+  --color-paper: var(--paper);
+  --color-lime: var(--lime);
   --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
   --color-board-amber: var(--board-amber);
   --color-board-green: var(--board-green);
   --color-ok: var(--ok);
@@ -56,76 +61,87 @@
 }
 
 /*
- * Station signage world: cool paper ground, ink-black sign fields, signal red as the one marker colour,
- * departure-board amber for live numerals on ink. Colour carries jobs: ink = the shell and live boards,
- * signal = the primary action and selection, ok/warn/destructive = state (always with a text label).
+ * The Orbit palette. Everything in a growth stack revolves around one customer, so the brand is an
+ * orbit: a forest-green system (ink, forest, signal) with one vivid lime riding it, on warm paper.
+ *   ink     the deepest field: the app's sidebar, dark bands, text
+ *   forest  large deep panels
+ *   signal  the action colour (buttons, links, selection). Deep enough for white text on it.
+ *   lime    the satellite: highlights on dark fields, never text on paper
+ *   paper   the page
+ * ok / warn / destructive carry state and always come with a text label.
  */
 :root {
-  --ink: oklch(0.19 0.012 255);
-  --ink-2: oklch(0.27 0.014 255);
-  --signal: oklch(0.55 0.22 27);
-  --board-amber: oklch(0.84 0.17 85);
-  --board-green: oklch(0.8 0.16 150);
+  --ink: oklch(0.17 0.028 165);
+  --ink-2: oklch(0.25 0.035 165);
+  --forest: oklch(0.31 0.075 163);
+  --paper: oklch(0.974 0.014 105);
+  --lime: oklch(0.91 0.2 122);
+  --signal: oklch(0.5 0.135 163);
+  --signal-foreground: oklch(0.99 0.005 105);
+  --board-amber: var(--lime);
+  --board-green: oklch(0.82 0.17 160);
   --ok: oklch(0.48 0.13 155);
   --warn: oklch(0.52 0.12 70);
 
-  --background: oklch(0.972 0.004 250);
+  --background: var(--paper);
   --foreground: var(--ink);
-  --card: oklch(1 0 0);
+  --card: oklch(0.995 0.005 105);
   --card-foreground: var(--ink);
-  --popover: oklch(1 0 0);
+  --popover: oklch(0.995 0.005 105);
   --popover-foreground: var(--ink);
   --primary: var(--ink);
-  --primary-foreground: oklch(0.985 0.002 250);
-  --secondary: oklch(0.94 0.006 250);
+  --primary-foreground: oklch(0.985 0.006 105);
+  --secondary: oklch(0.945 0.016 105);
   --secondary-foreground: var(--ink);
-  --muted: oklch(0.953 0.005 250);
-  --muted-foreground: oklch(0.45 0.012 255);
-  --accent: oklch(0.935 0.007 250);
+  --muted: oklch(0.955 0.014 105);
+  --muted-foreground: oklch(0.45 0.025 165);
+  --accent: oklch(0.935 0.03 125);
   --accent-foreground: var(--ink);
   --destructive: oklch(0.5 0.2 27);
-  --border: oklch(0.88 0.006 250);
-  --input: oklch(0.78 0.008 250);
+  --border: oklch(0.89 0.014 110);
+  --input: oklch(0.79 0.018 120);
   --ring: var(--signal);
   --chart-1: var(--ink);
   --chart-2: var(--signal);
-  --chart-3: oklch(0.556 0.01 255);
+  --chart-3: oklch(0.556 0.02 165);
   --chart-4: var(--ok);
   --chart-5: var(--warn);
-  --radius: 0.25rem;
+  --radius: 0.75rem;
   --sidebar: var(--ink);
-  --sidebar-foreground: oklch(0.96 0.004 250);
-  --sidebar-primary: var(--signal);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-foreground: oklch(0.96 0.01 110);
+  --sidebar-primary: var(--lime);
+  --sidebar-primary-foreground: var(--ink);
   --sidebar-accent: var(--ink-2);
   --sidebar-accent-foreground: oklch(0.99 0 0);
-  --sidebar-border: oklch(0.32 0.014 255);
-  --sidebar-ring: var(--signal);
+  --sidebar-border: oklch(0.32 0.03 165);
+  --sidebar-ring: var(--lime);
 }
 
 .dark {
-  --background: oklch(0.15 0.01 255);
-  --foreground: oklch(0.96 0.004 250);
-  --card: oklch(0.2 0.012 255);
-  --card-foreground: oklch(0.96 0.004 250);
-  --popover: oklch(0.2 0.012 255);
-  --popover-foreground: oklch(0.96 0.004 250);
-  --primary: oklch(0.96 0.004 250);
+  --ink: oklch(0.12 0.02 165);
+  --background: oklch(0.15 0.022 165);
+  --foreground: oklch(0.96 0.01 110);
+  --card: oklch(0.2 0.028 165);
+  --card-foreground: oklch(0.96 0.01 110);
+  --popover: oklch(0.2 0.028 165);
+  --popover-foreground: oklch(0.96 0.01 110);
+  --primary: oklch(0.96 0.01 110);
   --primary-foreground: var(--ink);
-  --secondary: oklch(0.27 0.014 255);
-  --secondary-foreground: oklch(0.96 0.004 250);
-  --muted: oklch(0.25 0.013 255);
-  --muted-foreground: oklch(0.72 0.01 255);
-  --accent: oklch(0.29 0.014 255);
-  --accent-foreground: oklch(0.96 0.004 250);
+  --signal: oklch(0.84 0.19 130);
+  --signal-foreground: oklch(0.17 0.028 165);
+  --secondary: oklch(0.27 0.03 165);
+  --secondary-foreground: oklch(0.96 0.01 110);
+  --muted: oklch(0.25 0.028 165);
+  --muted-foreground: oklch(0.72 0.02 150);
+  --accent: oklch(0.29 0.04 150);
+  --accent-foreground: oklch(0.96 0.01 110);
   --destructive: oklch(0.7 0.19 25);
-  --border: oklch(0.32 0.014 255);
-  --input: oklch(0.4 0.014 255);
-  --ring: oklch(0.68 0.2 27);
+  --border: oklch(0.32 0.03 165);
+  --input: oklch(0.4 0.03 165);
   --ok: oklch(0.78 0.15 155);
   --warn: oklch(0.82 0.14 80);
-  --sidebar: oklch(0.12 0.01 255);
-  --sidebar-border: oklch(0.28 0.014 255);
+  --sidebar: oklch(0.11 0.018 165);
+  --sidebar-border: oklch(0.28 0.03 165);
 }
 
 @layer base {
@@ -146,8 +162,8 @@
   }
   /* The parts the browser draws still belong to the design. */
   ::selection {
-    background: var(--signal);
-    color: oklch(0.99 0 0);
+    background: var(--lime);
+    color: oklch(0.17 0.028 165);
   }
   :focus-visible {
     outline: 2px solid var(--signal);
@@ -155,46 +171,33 @@
   }
   * {
     scrollbar-width: thin;
-    scrollbar-color: oklch(0.7 0.01 255) transparent;
+    scrollbar-color: oklch(0.7 0.02 150) transparent;
   }
   a {
     text-underline-offset: 3px;
   }
-  /* Condensed display type needs a little air between words. */
+  /* Headings speak in the display face, in the app and on the marketing site alike. */
   h1,
   h2,
   h3 {
-    word-spacing: 0.08em;
+    font-family: var(--font-heading);
+  }
+  /* The app's older headings ask for a condensed width; the brand sets its display face at normal width. */
+  [class*="font-stretch-condensed"] {
+    font-family: var(--font-heading);
+    font-stretch: 100% !important;
   }
 }
 
-/* Departure-board row flip: the one authored motion on the landing page. */
-@keyframes board-flip {
-  0% {
-    transform: perspective(500px) rotateX(-88deg);
-    opacity: 0;
-  }
-  60% {
-    transform: perspective(500px) rotateX(12deg);
-    opacity: 1;
-  }
-  100% {
-    transform: perspective(500px) rotateX(0);
-    opacity: 1;
-  }
-}
-.board-flip {
-  transform-origin: 50% 0;
-  animation: board-flip 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--i, 0) * 110ms + 250ms);
-}
-@media (prefers-reduced-motion: reduce) {
-  .board-flip {
-    animation: none;
-  }
+/* One word per headline in the serif italic: the brand's voice, used sparingly. */
+.serif-em {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
-/* Signed-in app: friendlier proportions than the landing page's signage. The :has() reaches portals too,
+/* Signed-in app: friendlier proportions than the marketing site. The :has() reaches portals too,
    so dialogs and menus match. Each page eases in once when you navigate to it. */
 :root:has(.app-shell) {
   --radius: 0.625rem;
@@ -218,55 +221,31 @@
   }
 }
 
-/* Auth pages: the same entrance as the landing page, minus the wait for a preloader. */
+/* Pages that are a stack of cards flow into two columns on wide screens, instead of one narrow strip with
+   an empty right half. Anything marked .page-span (headers, group labels, notices) runs across both. */
+@media (min-width: 80rem) {
+  .page-cols {
+    display: block;
+    column-count: 2;
+    column-gap: 1.5rem;
+  }
+  .page-cols > * {
+    break-inside: avoid;
+    margin-bottom: 1.5rem;
+  }
+  .page-cols > .page-span {
+    column-span: all;
+  }
+}
+
+/* Auth pages: the same entrance as the marketing site, without the wait. */
 [data-ready="true"][data-fast] .enter {
   animation-delay: calc(var(--i, 0) * 90ms + 120ms);
 }
 
 /* ───────── Motion ─────────
-   One authored entrance (preloader curtain → headline words rise), then moments tied to scroll that
-   each move differently. Everything is visible without JS or with reduced motion. */
-@property --n {
-  syntax: "<integer>";
-  initial-value: 0;
-  inherits: false;
-}
-@keyframes intro-count {
-  from {
-    --n: 0;
-  }
-  to {
-    --n: 100;
-  }
-}
-@keyframes intro-curtain {
-  0%,
-  74% {
-    transform: translateY(0);
-  }
-  100% {
-    transform: translateY(-101%);
-  }
-}
-@keyframes intro-dot {
-  from {
-    transform: rotate(-360deg);
-  }
-  to {
-    transform: rotate(0deg);
-  }
-}
-@keyframes intro-leave {
-  0%,
-  66% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-1.5rem);
-  }
-}
+   One authored entrance (headline words rise, then the rest settles in), one continuous motion (the orbit),
+   and reveals tied to scroll. Everything is visible without JS or with reduced motion. */
 @keyframes rise {
   from {
     transform: translateY(110%);
@@ -278,7 +257,7 @@
 @keyframes enter-up {
   from {
     opacity: 0;
-    transform: translateY(1.5rem);
+    transform: translateY(1.25rem);
   }
   to {
     opacity: 1;
@@ -288,48 +267,38 @@
 @keyframes clip-up {
   from {
     opacity: 0;
-    clip-path: inset(14% -8px -8px -8px round 0.75rem);
+    clip-path: inset(10% -8px -8px -8px round 1rem);
     transform: translateY(1rem);
   }
   to {
     opacity: 1;
-    clip-path: inset(-8px -8px -8px -8px round 0.75rem);
+    clip-path: inset(-8px -8px -8px -8px round 1rem);
     transform: none;
   }
 }
-@keyframes ticker {
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orbit-back {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.5rem);
+  }
+}
+@keyframes marquee {
   to {
     transform: translateX(-50%);
   }
-}
-
-.intro {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  background: var(--ink);
-  color: #fff;
-  pointer-events: none;
-  animation: intro-curtain 2.4s cubic-bezier(0.76, 0, 0.24, 1) both;
-}
-.intro-inner {
-  animation: intro-leave 2.4s cubic-bezier(0.76, 0, 0.24, 1) both;
-}
-.intro-count {
-  counter-reset: n var(--n);
-  animation: intro-count 1.7s cubic-bezier(0.5, 0, 0.2, 1) both;
-}
-.intro-count::after {
-  content: counter(n);
-}
-.intro-dot {
-  transform-origin: 16px 16px;
-  animation: intro-dot 1.7s cubic-bezier(0.6, 0, 0.2, 1) both;
-}
-html[data-intro="done"] .intro {
-  display: none;
 }
 
 /* A word that rises out of its own line. The wrapper clips; descenders get room via padding. */
@@ -344,12 +313,28 @@ html[data-intro="done"] .intro {
   display: inline-block;
 }
 
-.ticker-track {
+/* The orbit: a ring turns, and the things riding it turn back so they stay upright. */
+.orbit-ring {
+  animation: orbit var(--orbit-time, 60s) linear infinite;
+}
+.orbit-rider {
+  animation: orbit-back var(--orbit-time, 60s) linear infinite;
+}
+.orbit:hover .orbit-ring,
+.orbit:hover .orbit-rider {
+  animation-play-state: paused;
+}
+.drift {
+  animation: drift 7s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -2.3s);
+}
+
+.marquee-track {
   display: flex;
   width: max-content;
-  animation: ticker 48s linear infinite;
+  animation: marquee 50s linear infinite;
 }
-.ticker:hover .ticker-track {
+.marquee:hover .marquee-track {
   animation-play-state: paused;
 }
 
@@ -367,7 +352,7 @@ html[data-intro="done"] .intro {
   }
   [data-ready="true"] .enter {
     animation: enter-up 0.95s cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: calc(var(--i, 0) * 110ms + 450ms);
+    animation-delay: calc(var(--i, 0) * 110ms + 300ms);
   }
   [data-reveal="clip"] {
     opacity: 0;
@@ -378,10 +363,10 @@ html[data-intro="done"] .intro {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .intro {
-    display: none;
-  }
-  .ticker-track {
+  .orbit-ring,
+  .orbit-rider,
+  .drift,
+  .marquee-track {
     animation: none;
   }
 }
@@ -446,23 +431,6 @@ html.lenis body {
   overflow: clip;
 }
 
-/* The board's rows flip when the board scrolls into view, not on page load. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .board-flip {
-    animation: none;
-    opacity: 0;
-  }
-  [data-in="true"] .board-flip {
-    animation: board-flip 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(var(--i, 0) * 110ms + 250ms);
-  }
-}
-
-/* Dark theme: sign fields (ink) go deeper than the page so the header, board and bands still read as signs. */
-.dark {
-  --ink: oklch(0.11 0.01 255);
-}
-
 /* Footer: links draw an underline from the left; the giant wordmark's letters lift one by one. */
 .link-slide {
   background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px
@@ -493,7 +461,7 @@ html.lenis body {
 }
 .footer-letter:hover {
   transform: translateY(-7%);
-  color: var(--board-amber);
+  color: var(--lime);
 }
 @media (prefers-reduced-motion: reduce) {
   .link-slide,

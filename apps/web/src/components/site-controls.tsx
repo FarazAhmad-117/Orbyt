@@ -47,7 +47,7 @@ export function BackToTop() {
   );
 }
 
-/** The giant footer wordmark: letters rise in once, then lift and turn amber as the pointer passes. */
+/** The giant footer wordmark: letters rise in once, then lift and turn lime as the pointer passes. */
 export function FooterWordmark() {
   return (
     <Reveal
@@ -56,9 +56,9 @@ export function FooterWordmark() {
     >
       <p
         aria-hidden
-        className="pb-[0.1em] text-[clamp(6rem,36vw,33rem)] leading-[0.8] font-extrabold tracking-[-0.04em] select-none font-stretch-condensed"
+        className="pb-[0.1em] text-[clamp(6rem,31vw,29rem)] leading-[0.8] font-extrabold tracking-[-0.025em] select-none font-heading"
       >
-        {"Orbyt".split("").map((letter, i) => (
+        {"orbyt".split("").map((letter, i) => (
           <span key={i} className="rise">
             <span style={{ "--i": i } as CSSProperties}>
               <span className="footer-letter">{letter}</span>

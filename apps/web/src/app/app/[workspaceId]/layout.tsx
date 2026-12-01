@@ -2,7 +2,10 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Bell,
   BookOpen,
+  Building2,
+  Check,
   ChevronsUpDown,
   CircleDollarSign,
   ClipboardList,
@@ -12,25 +15,23 @@ import {
   LogOut,
   Mail,
   Menu,
-  Moon,
   Plus,
   Search,
   Send,
   Settings,
-  Sun,
   UserPlus,
   Users,
   Workflow,
   type LucideIcon,
 } from "lucide-react";
-import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Avatar, Skeleton } from "@/components/app-ui";
+import { Avatar, Skeleton, ThemeSwitch } from "@/components/app-ui";
 import { Wordmark } from "@/components/brand";
 import { CommandPalette, type PaletteItem } from "@/components/command-palette";
+import { usePrompt } from "@/components/dialogs";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -46,6 +47,7 @@ import {
   api,
   authClient,
   type Conversation,
+  type Org,
   type Page,
   type Workspace,
 } from "@/lib/api";
@@ -85,33 +87,25 @@ const QUICK_ADD: [label: string, slug: string, Icon: LucideIcon][] = [
   ["Workflow", "workflows", Workflow],
 ];
 
-function ThemeSwitch() {
-  const { resolvedTheme, setTheme } = useTheme();
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Switch between light and dark theme"
-      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-      className="relative"
-    >
-      <Moon className="absolute scale-100 rotate-0 transition-transform duration-300 dark:scale-0 dark:rotate-90" />
-      <Sun className="absolute scale-0 -rotate-90 transition-transform duration-300 dark:scale-100 dark:rotate-0" />
-    </Button>
-  );
-}
-
 export default function Shell({ children }: { children: React.ReactNode }) {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const pathname = usePathname();
   const router = useRouter();
   const session = authClient.useSession();
   const qc = useQueryClient();
+  const prompt = usePrompt();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const workspaces = useQuery({
     queryKey: ["workspaces"],
     queryFn: () => api<Workspace[]>("/api/me/workspaces"),
+    enabled: !!session.data,
+  });
+
+  // Which agencies the person runs: owners and admins get the agency view and can add sub-accounts.
+  const orgs = useQuery({
+    queryKey: ["orgs"],
+    queryFn: () => api<Org[]>("/api/orgs"),
     enabled: !!session.data,
   });
 
@@ -185,7 +179,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         }`}
       >
         <Icon
-          className={`size-[1.1rem] shrink-0 transition-transform duration-200 group-hover/nav:scale-110 ${active ? "text-signal" : ""}`}
+          className={`size-[1.1rem] shrink-0 transition-transform duration-200 group-hover/nav:scale-110 ${active ? "text-lime" : ""}`}
           aria-hidden
         />
         {label}
@@ -243,65 +237,92 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     </Link>
   );
 
+  // Owners and admins of this sub-account's agency may add sub-accounts and open the agency view.
+  const canManage = !!orgs.data?.some(
+    (o) => o.id === current?.organizationId && o.role !== "member",
+  );
+
+  const createSubAccount = async () => {
+    if (!current) return;
+    const name = await prompt({
+      title: "Create sub-account",
+      description:
+        "A separate space for one client or brand, with its own contacts, deals, mailboxes and settings.",
+      label: "Sub-account name",
+      placeholder: "e.g. Acme Plumbing",
+      confirmLabel: "Create sub-account",
+    });
+    if (!name) return;
+    try {
+      const ws = await api<Workspace>(
+        `/api/orgs/${current.organizationId}/workspaces`,
+        { body: { name } },
+      );
+      await qc.invalidateQueries({ queryKey: ["workspaces"] });
+      void qc.invalidateQueries({ queryKey: ["agency"] });
+      router.push(`/app/${ws.id}/${section ?? ""}`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+
   const switcher = (
-    <div className="grid gap-1.5">
-      <label className="relative flex items-center gap-3 rounded-lg bg-white/7 px-3 py-2 transition-colors focus-within:bg-white/12 hover:bg-white/12">
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label="Sub-account"
+        className="flex w-full items-center gap-3 rounded-lg bg-white/7 px-3 py-2 text-left transition-colors outline-none hover:bg-white/12 focus-visible:ring-3 focus-visible:ring-white/40 data-popup-open:bg-white/12"
+      >
         <Avatar
           name={current?.name}
           className="size-8 rounded-lg bg-white/15 text-white"
         />
-        <span className="grid min-w-0 flex-1 text-left">
+        <span className="grid min-w-0 flex-1">
           <span className="text-[0.65rem] font-bold tracking-[0.08em] text-sidebar-foreground/55 uppercase">
-            Workspace
+            Sub-account
           </span>
-          {/* A real <select> keeps keyboard, screen-reader and mobile pickers working. */}
-          <select
-            aria-label="Workspace"
-            className="-ml-0.5 w-full cursor-pointer appearance-none truncate bg-transparent text-sm font-semibold text-white outline-none"
-            value={workspaceId}
-            onChange={(e) =>
-              router.push(`/app/${e.target.value}/${section ?? ""}`)
-            }
-          >
-            {!current && <option value={workspaceId}>Unknown workspace</option>}
-            {workspaces.data?.map((w) => (
-              <option key={w.id} value={w.id} className="text-ink">
-                {w.name}
-              </option>
-            ))}
-          </select>
+          <span className="truncate text-sm font-semibold text-white">
+            {current?.name ?? "Unknown sub-account"}
+          </span>
         </span>
         <ChevronsUpDown
           className="size-4 shrink-0 text-sidebar-foreground/55"
           aria-hidden
         />
-      </label>
-      {current && (
-        <button
-          type="button"
-          className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm text-sidebar-foreground/70 transition-colors hover:bg-white/7 hover:text-white"
-          onClick={async () => {
-            const name = window.prompt(
-              "Name of the new workspace (e.g. a client)",
-            );
-            if (!name?.trim()) return;
-            try {
-              const ws = await api<Workspace>(
-                `/api/orgs/${current.organizationId}/workspaces`,
-                { body: { name: name.trim() } },
-              );
-              await qc.invalidateQueries({ queryKey: ["workspaces"] });
-              router.push(`/app/${ws.id}/${section ?? ""}`);
-            } catch (e) {
-              toast.error((e as Error).message);
-            }
-          }}
-        >
-          <Plus className="size-4" aria-hidden />
-          New workspace
-        </button>
-      )}
-    </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-60">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Switch sub-account</DropdownMenuLabel>
+          {workspaces.data?.map((w) => (
+            <DropdownMenuItem
+              key={w.id}
+              onClick={() => router.push(`/app/${w.id}/${section ?? ""}`)}
+            >
+              <Avatar
+                name={w.name}
+                className="size-6 rounded-md text-[0.62rem]"
+              />
+              <span className="truncate">{w.name}</span>
+              {w.id === workspaceId && (
+                <Check className="ml-auto" aria-hidden />
+              )}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+        {canManage && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => router.push("/app/agency")}>
+              <Building2 aria-hidden />
+              Agency view
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={createSubAccount}>
+              <Plus aria-hidden />
+              Create sub-account
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 
   const paletteItems: PaletteItem[] = [
@@ -373,87 +394,109 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-3 md:px-8">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden"
-            aria-label="Open menu"
-            onClick={() => setNavOpen(true)}
-          >
-            <Menu />
-          </Button>
-          <button
-            type="button"
-            onClick={() => setPaletteOpen(true)}
-            className="flex h-9 w-full max-w-md items-center gap-2.5 rounded-lg border border-input bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-          >
-            <Search className="size-4" aria-hidden />
-            <span className="truncate">Search or jump to…</span>
-            <kbd className="ml-auto hidden rounded-md border px-1.5 py-0.5 text-[0.7rem] sm:inline">
-              Ctrl K
-            </kbd>
-          </button>
-          <div className="ml-auto flex items-center gap-1">
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={<Button variant="default" className="gap-1.5" />}
+        <header className="sticky top-0 z-30 border-b bg-background">
+          <div className="mx-auto flex h-14 w-full max-w-[2000px] items-center gap-2 px-3 md:px-8">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden"
+              aria-label="Open menu"
+              onClick={() => setNavOpen(true)}
+            >
+              <Menu />
+            </Button>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="flex h-9 w-full min-w-0 max-w-md items-center gap-2.5 rounded-lg border border-input bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            >
+              <Search className="size-4" aria-hidden />
+              <span className="truncate">Search or jump to…</span>
+              <kbd className="ml-auto hidden rounded-md border px-1.5 py-0.5 text-[0.7rem] sm:inline">
+                Ctrl K
+              </kbd>
+            </button>
+            <div className="ml-auto flex items-center gap-1">
+              <Button
+                render={<Link href={`/app/${workspaceId}/inbox`} />}
+                variant="ghost"
+                size="icon"
+                aria-label={
+                  unreadCount > 0
+                    ? `Notifications, ${unreadCount} unread`
+                    : "Notifications"
+                }
+                className="relative"
               >
-                <Plus aria-hidden />
-                <span className="hidden sm:inline">Quick add</span>
-                <span className="sr-only sm:hidden">Quick add</span>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Create new</DropdownMenuLabel>
-                  {QUICK_ADD.map(([label, slug, Icon]) => (
-                    <DropdownMenuItem
-                      key={slug}
-                      onClick={() =>
-                        router.push(`/app/${workspaceId}/${slug}?new=1`)
-                      }
-                    >
-                      <Icon aria-hidden />
-                      {label}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <ThemeSwitch />
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label="Account menu"
-                className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <Avatar name={user.name} email={user.email} />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="grid">
-                    <span className="truncate font-semibold text-foreground">
-                      {user.name}
-                    </span>
-                    <span className="truncate">{user.email}</span>
-                  </DropdownMenuLabel>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => router.push(`/app/${workspaceId}/settings`)}
+                <Bell aria-hidden />
+                {unreadCount > 0 && (
+                  <span
+                    aria-hidden
+                    className="absolute top-1 right-1 size-2 rounded-full bg-signal ring-2 ring-background"
+                  />
+                )}
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button variant="default" className="gap-1.5" />}
                 >
-                  <Settings aria-hidden />
-                  Workspace settings
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={signOut}>
-                  <LogOut aria-hidden />
-                  Sign out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  <Plus aria-hidden />
+                  <span className="hidden sm:inline">Quick add</span>
+                  <span className="sr-only sm:hidden">Quick add</span>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>Create new</DropdownMenuLabel>
+                    {QUICK_ADD.map(([label, slug, Icon]) => (
+                      <DropdownMenuItem
+                        key={slug}
+                        onClick={() =>
+                          router.push(`/app/${workspaceId}/${slug}?new=1`)
+                        }
+                      >
+                        <Icon aria-hidden />
+                        {label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <ThemeSwitch />
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label="Account menu"
+                  className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <Avatar name={user.name} email={user.email} />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="grid">
+                      <span className="truncate font-semibold text-foreground">
+                        {user.name}
+                      </span>
+                      <span className="truncate">{user.email}</span>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => router.push(`/app/${workspaceId}/settings`)}
+                  >
+                    <Settings aria-hidden />
+                    Workspace settings
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={signOut}>
+                    <LogOut aria-hidden />
+                    Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </header>
         <main className="min-w-0 flex-1 p-4 md:p-8 [&_h1]:text-[1.9rem] [&_h1]:leading-none [&_h1]:font-extrabold [&_h1]:tracking-[-0.02em] [&_h1]:font-stretch-condensed">
-          {children}
+          {/* One content width for every page, so nothing hugs the left edge or floats off-centre. */}
+          <div className="mx-auto w-full max-w-[2000px]">{children}</div>
         </main>
       </div>
 

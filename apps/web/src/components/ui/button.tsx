@@ -8,8 +8,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/85",
-        // The one primary action on a screen (landing, sign-up, a page's "Add ..."): station-sign red.
-        signal: "bg-signal text-white hover:bg-signal/90",
+        // The one primary action on a screen (landing, sign-up, a page's "Add ..."): the brand green,
+        // which turns lime in dark mode, with the text colour that reads on each.
+        signal: "bg-signal text-signal-foreground hover:bg-signal/90",
         outline:
           "border-input bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:

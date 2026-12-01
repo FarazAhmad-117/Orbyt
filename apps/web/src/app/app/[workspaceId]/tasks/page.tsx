@@ -5,6 +5,7 @@ import { CalendarDays, PartyPopper } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { PageHeader, Skeleton } from "@/components/app-ui";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type Page, type Task } from "@/lib/api";
@@ -59,7 +60,7 @@ export default function TasksPage() {
   );
 
   return (
-    <div className="grid max-w-3xl gap-6">
+    <div className="page-cols grid gap-6">
       <PageHeader
         title="Tasks"
         description={
@@ -69,7 +70,7 @@ export default function TasksPage() {
         }
       />
       <form
-        className="flex flex-wrap gap-2 rounded-xl bg-card p-3 shadow-xs ring-1 ring-foreground/10"
+        className="page-span flex flex-wrap gap-2 rounded-xl bg-card p-3 shadow-xs ring-1 ring-foreground/10"
         onSubmit={(e) => {
           e.preventDefault();
           const f = e.currentTarget.elements;
@@ -112,22 +113,20 @@ export default function TasksPage() {
       </form>
 
       {open.isLoading ? (
-        <div className="grid gap-2">
+        <div className="page-span grid gap-2">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-12 rounded-xl" />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="grid justify-items-center gap-2 rounded-xl border border-dashed border-input bg-card px-6 py-12 text-center">
-          <PartyPopper className="size-8 text-muted-foreground" aria-hidden />
-          <p className="text-xl font-extrabold tracking-[-0.01em] font-stretch-condensed">
-            Nothing to do.
-          </p>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            Add a task above, or let a workflow create follow-ups for you when
-            someone replies.
-          </p>
-        </div>
+        <EmptyState
+          icon={PartyPopper}
+          title="Nothing to do."
+          className="page-span"
+        >
+          Add a task above, or let a workflow create follow-ups for you when
+          someone replies.
+        </EmptyState>
       ) : (
         GROUPS.map((g) => {
           const list = items.filter((t) => groupOf(t) === g);

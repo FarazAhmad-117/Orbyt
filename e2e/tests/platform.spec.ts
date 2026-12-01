@@ -28,8 +28,10 @@ test("invitations: send a link, the invitee signs up with it and joins the works
   const invitee = unique();
 
   await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Team & plan" }).click();
   await page.locator("#inv-email").fill(invitee);
-  await page.locator("#inv-role").selectOption("member");
+  await page.locator("#inv-role").click();
+  await page.getByRole("option", { name: "Member" }).click();
   await page.getByRole("button", { name: "Send invitation" }).click();
   const link = await page.getByTestId("invite-link").innerText();
   expect(link).toContain("/accept-invite?token=");
@@ -73,6 +75,7 @@ test("an invitation for another email address cannot be used by the wrong accoun
 }) => {
   await signUp(page, "Owner");
   await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Team & plan" }).click();
   await page.locator("#inv-email").fill(unique());
   await page.getByRole("button", { name: "Send invitation" }).click();
   const link = await page.getByTestId("invite-link").innerText();
@@ -163,6 +166,7 @@ test("import from GoHighLevel: contacts, then opportunities", async ({
 }) => {
   await signUp(page, "Importer");
   await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Data & tags" }).click();
 
   await page.locator("#ghl-contacts").setInputFiles({
     name: "ghl-contacts.csv",
@@ -219,7 +223,10 @@ test("webhook workflows: the URL is shown, and it only listens once activated", 
   await page.getByRole("link", { name: "Workflows" }).click();
   await page.getByRole("button", { name: "New workflow" }).click();
   await page.getByLabel("Name", { exact: true }).fill("From outside");
-  await page.locator("#wf-trigger").selectOption("webhook");
+  await page.locator("#wf-trigger").click();
+  await page
+    .getByRole("option", { name: "When a webhook is received" })
+    .click();
   await page.getByRole("button", { name: "Create and open editor" }).click();
   await expect(page).toHaveURL(/\/workflows\/[0-9a-f-]{36}$/);
 

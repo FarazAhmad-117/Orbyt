@@ -1,16 +1,25 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  CalendarClock,
+  Webhook,
+  Workflow as WorkflowIcon,
+  Zap,
+} from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/app-ui";
 import { Badge } from "@/components/ui/badge";
+import { useConfirm } from "@/components/dialogs";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Picker } from "@/components/ui/picker";
 import { api } from "@/lib/api";
 import {
   EVENTS,
@@ -19,11 +28,19 @@ import {
   type Workflow,
 } from "@/lib/workflow";
 
+const TRIGGER_ICON = {
+  event: Zap,
+  schedule: CalendarClock,
+  webhook: Webhook,
+  manual: WorkflowIcon,
+} as const;
+
 export default function WorkflowsPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const base = `/api/w/${workspaceId}`;
   const router = useRouter();
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const [creating, setCreating] = useState(false);
   const [triggerType, setTriggerType] = useState<TriggerType>("event");
 
@@ -57,16 +74,19 @@ export default function WorkflowsPage() {
   });
 
   return (
-    <div className="grid max-w-3xl gap-6">
-      <div className="flex items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold">Workflows</h1>
-        <Button
-          variant={creating ? "outline" : "signal"}
-          onClick={() => setCreating((v) => !v)}
-        >
-          {creating ? "Cancel" : "New workflow"}
-        </Button>
-      </div>
+    <div className="page-cols grid gap-6">
+      <PageHeader
+        title="Workflows"
+        description="Set a trigger, add steps, and let Orbyt do the follow-up for you."
+        actions={
+          <Button
+            variant={creating ? "outline" : "signal"}
+            onClick={() => setCreating((v) => !v)}
+          >
+            {creating ? "Cancel" : "New workflow"}
+          </Button>
+        }
+      />
 
       {creating && (
         <Card>
@@ -101,20 +121,14 @@ export default function WorkflowsPage() {
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="wf-trigger">Starts</Label>
-                <select
+                <Picker
                   id="wf-trigger"
-                  className="rounded-md border bg-transparent p-2 text-sm"
                   value={triggerType}
-                  onChange={(e) =>
-                    setTriggerType(e.target.value as TriggerType)
-                  }
-                >
-                  {Object.entries(TRIGGER_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(v) => setTriggerType(v as TriggerType)}
+                  options={Object.entries(TRIGGER_LABELS).map(
+                    ([value, label]) => ({ value, label }),
+                  )}
+                />
               </div>
               {triggerType === "schedule" && (
                 <div className="grid gap-2">
@@ -132,15 +146,12 @@ export default function WorkflowsPage() {
               {triggerType === "event" && (
                 <div className="grid gap-2">
                   <Label htmlFor="wf-event">Event</Label>
-                  <select
+                  <Picker
                     id="wf-event"
                     name="event"
-                    className="rounded-md border bg-transparent p-2 text-sm"
-                  >
-                    {EVENTS.map((ev) => (
-                      <option key={ev}>{ev}</option>
-                    ))}
-                  </select>
+                    defaultValue={EVENTS[0]}
+                    options={EVENTS.map((ev) => ({ value: ev, label: ev }))}
+                  />
                 </div>
               )}
               <Button
@@ -164,9 +175,9 @@ export default function WorkflowsPage() {
             {templates.data?.map((t) => (
               <div
                 key={t.key}
-                className="grid gap-2 rounded-md border p-3 text-sm"
+                className="grid content-start gap-2 rounded-lg bg-muted/50 p-4 text-sm ring-1 ring-foreground/10"
               >
-                <span className="font-medium">{t.name}</span>
+                <span className="text-base font-bold">{t.name}</span>
                 <span className="text-muted-foreground">{t.description}</span>
                 <Button
                   size="sm"
@@ -186,9 +197,12 @@ export default function WorkflowsPage() {
       <div className="grid gap-3">
         {list.data?.length === 0 && (
           <EmptyState
+            icon={WorkflowIcon}
             title="No workflows yet."
             actions={
-              <Button onClick={() => setCreating(true)}>New workflow</Button>
+              <Button variant="signal" onClick={() => setCreating(true)}>
+                New workflow
+              </Button>
             }
           >
             Automations that run on an event, a webhook or a schedule. Start
@@ -197,31 +211,49 @@ export default function WorkflowsPage() {
         )}
         {list.data?.map((w) => (
           <Card key={w.id}>
-            <CardContent className="flex flex-wrap items-center gap-3 pt-6 text-sm">
-              <Link
-                href={`/app/${workspaceId}/workflows/${w.id}`}
-                className="mr-auto text-base font-medium underline"
+            <CardContent className="flex flex-wrap items-center gap-3 text-sm">
+              <span
+                aria-hidden
+                className="grid size-10 shrink-0 place-items-center rounded-lg bg-signal/12 text-signal"
               >
-                {w.name}
-              </Link>
-              <span className="text-muted-foreground">
-                {w.triggerType === "event"
-                  ? w.triggerEvent
-                  : w.triggerType === "schedule"
-                    ? `every ${w.scheduleMinutes} min`
-                    : w.triggerType}
+                {(() => {
+                  const Icon = TRIGGER_ICON[w.triggerType] ?? WorkflowIcon;
+                  return <Icon className="size-5" />;
+                })()}
               </span>
-              <span className="text-muted-foreground">
+              <div className="mr-auto grid min-w-0">
+                <Link
+                  href={`/app/${workspaceId}/workflows/${w.id}`}
+                  className="truncate text-base font-bold decoration-signal underline-offset-4 hover:underline"
+                >
+                  {w.name}
+                </Link>
+                <span className="truncate font-mono text-xs text-muted-foreground">
+                  {w.triggerType === "event"
+                    ? w.triggerEvent
+                    : w.triggerType === "schedule"
+                      ? `every ${w.scheduleMinutes} min`
+                      : w.triggerType}
+                </span>
+              </div>
+              <span className="tabular text-muted-foreground">
                 {w.graph.nodes.length - 1} step(s)
               </span>
-              <Badge variant={w.status === "active" ? "default" : "secondary"}>
+              <Badge variant={w.status === "active" ? "ok" : "secondary"}>
                 {w.status}
               </Badge>
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => {
-                  if (confirm(`Delete "${w.name}"?`)) remove.mutate(w.id);
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: `Delete "${w.name}"?`,
+                    description:
+                      "The workflow and its run history are removed. This cannot be undone.",
+                    confirmLabel: "Delete workflow",
+                    destructive: true,
+                  });
+                  if (ok) remove.mutate(w.id);
                 }}
               >
                 Delete

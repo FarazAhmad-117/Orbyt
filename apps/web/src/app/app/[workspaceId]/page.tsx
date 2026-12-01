@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   ArrowRight,
   Check,
@@ -280,7 +280,7 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-6">
+    <div className="grid gap-6">
       <PageHeader
         title={`${greeting()}${firstName ? `, ${firstName}` : ""}`}
         description={`${workspace?.name ?? "Your workspace"} · ${new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}`}
@@ -342,42 +342,68 @@ export default function DashboardPage() {
             <Skeleton className="h-64 rounded-xl" />
           ) : (
             stepsDone < steps.length && (
-              <Panel
-                title="Get ready to send"
-                action={
-                  <span className="tabular text-muted-foreground">
+              // Dark and lime on purpose: this is the one thing a new workspace should do first.
+              <section className="relative overflow-hidden rounded-xl bg-forest p-5 text-white shadow-xs sm:p-6">
+                <div
+                  aria-hidden
+                  className="orbit pointer-events-none absolute -top-20 -right-20 size-64"
+                >
+                  {[100, 64].map((size, i) => (
+                    <div
+                      key={size}
+                      className="absolute top-1/2 left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2"
+                      style={{ width: `${size}%` }}
+                    >
+                      <div
+                        className="orbit-ring size-full rounded-full border border-dashed border-white/20"
+                        style={
+                          {
+                            "--orbit-time": `${50 + i * 30}s`,
+                            animationDirection: i ? "reverse" : undefined,
+                          } as CSSProperties
+                        }
+                      >
+                        <span className="absolute top-0 left-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="relative flex items-center gap-3">
+                  <h2 className="text-lg leading-none font-extrabold tracking-[-0.01em] font-stretch-condensed">
+                    Get ready to send
+                  </h2>
+                  <span className="tabular ml-auto text-sm text-white/70">
                     {stepsDone} of {steps.length} done
                   </span>
-                }
-              >
+                </div>
                 <div
                   role="progressbar"
                   aria-valuemin={0}
                   aria-valuemax={steps.length}
                   aria-valuenow={stepsDone}
                   aria-label="Setup progress"
-                  className="h-1.5 overflow-hidden rounded-full bg-foreground/10"
+                  className="relative mt-4 h-1.5 overflow-hidden rounded-full bg-white/15"
                 >
                   <div
-                    className="h-full rounded-full bg-signal transition-[width] duration-700 ease-out"
+                    className="h-full rounded-full bg-lime transition-[width] duration-700 ease-out"
                     style={{ width: `${(stepsDone / steps.length) * 100}%` }}
                   />
                 </div>
-                <ul className="-mx-2">
+                <ul className="relative -mx-2 mt-3">
                   {steps.map((s) => (
                     <li key={s.title}>
                       <Link
                         href={s.href}
                         // Named by its title; the description is a hint, not part of the link's name.
                         aria-label={s.title}
-                        className="group flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted"
+                        className="group flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-white/10"
                       >
                         <span
                           aria-hidden
                           className={`grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors ${
                             s.done
-                              ? "border-ok bg-ok text-white"
-                              : "border-foreground/25 group-hover:border-foreground/50"
+                              ? "border-lime bg-lime text-ink"
+                              : "border-white/40 group-hover:border-white"
                           }`}
                         >
                           {s.done && (
@@ -386,19 +412,19 @@ export default function DashboardPage() {
                         </span>
                         <span className="grid min-w-0 flex-1">
                           <span
-                            className={`text-sm font-semibold ${s.done ? "text-muted-foreground line-through" : ""}`}
+                            className={`text-sm font-semibold ${s.done ? "text-white/55 line-through" : ""}`}
                           >
                             {s.title}
                             {s.done && <span className="sr-only"> (done)</span>}
                           </span>
                           {!s.done && (
-                            <span className="text-sm text-muted-foreground">
+                            <span className="text-sm text-white/70">
                               {s.body}
                             </span>
                           )}
                         </span>
                         {!s.done && (
-                          <span className="hidden items-center gap-1 text-sm font-semibold sm:inline-flex">
+                          <span className="hidden items-center gap-1 text-sm font-semibold text-lime sm:inline-flex">
                             {s.cta}
                             <ArrowRight
                               className="size-3.5 transition-transform group-hover:translate-x-0.5"
@@ -410,7 +436,7 @@ export default function DashboardPage() {
                     </li>
                   ))}
                 </ul>
-              </Panel>
+              </section>
             )
           )}
 
@@ -431,20 +457,22 @@ export default function DashboardPage() {
               </p>
             ) : (
               <ul className="grid gap-3">
-                {stageRows.map((s) => (
+                {stageRows.map((s, i) => (
                   <li
                     key={s.id}
-                    className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 text-sm sm:grid-cols-[8rem_1fr_auto]"
+                    className="grid grid-cols-[6.5rem_1fr_8.5rem] items-center gap-3 text-sm sm:grid-cols-[8rem_1fr_9rem]"
                   >
                     <span className="truncate font-medium">{s.name}</span>
                     <span
                       className="h-2.5 overflow-hidden rounded-full bg-foreground/8"
                       aria-hidden
                     >
+                      {/* Deeper green the further a deal has travelled. */}
                       <span
-                        className="block h-full rounded-full bg-foreground transition-[width] duration-700 ease-out"
+                        className="block h-full rounded-full bg-signal transition-[width] duration-700 ease-out"
                         style={{
                           width: `${((byValue ? s.value : s.count) / maxStage) * 100}%`,
+                          opacity: 0.4 + (0.6 * (i + 1)) / stageRows.length,
                         }}
                       />
                     </span>

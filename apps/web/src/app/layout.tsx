@@ -1,13 +1,25 @@
 import type { Metadata } from "next";
-import { Archivo, Geist_Mono } from "next/font/google";
+import {
+  Bricolage_Grotesque,
+  Geist,
+  Geist_Mono,
+  Instrument_Serif,
+} from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { SITE_URL } from "@/lib/site";
 
-// Archivo's width axis gives one family both the signage-style condensed headings and the regular UI text.
-const archivo = Archivo({
-  variable: "--font-archivo",
+// Three voices: Bricolage Grotesque for headings (it has a width axis and real character), Geist for
+// reading and UI, and one italic serif word per headline. Mono is only for code and data.
+const display = Bricolage_Grotesque({
+  variable: "--font-display",
   subsets: ["latin"],
-  axes: ["wdth"],
+  axes: ["opsz", "wdth"],
+});
+
+const geist = Geist({
+  variable: "--font-geist",
+  subsets: ["latin"],
 });
 
 const geistMono = Geist_Mono({
@@ -15,28 +27,42 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const instrument = Instrument_Serif({
+  variable: "--font-instrument",
+  subsets: ["latin"],
+  weight: "400",
+  style: "italic",
+});
+
+const TITLE = "Orbyt: the open-source growth platform";
+const DESCRIPTION =
+  "CRM, cold email, a unified inbox, visual workflows and AI agents, with a sub-account for every client. Open source (AGPL-3.0) and yours to host.";
+
 export const metadata: Metadata = {
-  title: "Orbyt",
-  description: "Open-source CRM, email outreach, automation and AI agents.",
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: {
+    title: TITLE,
+    description: DESCRIPTION,
+    siteName: "Orbyt",
+    type: "website",
+  },
+  // The preview image comes from opengraph-image.tsx next to this file.
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${archivo.variable} ${geistMono.variable} h-full antialiased`}
-      // The intro script below sets data-intro before React hydrates.
+      className={`${display.variable} ${geist.variable} ${geistMono.variable} ${instrument.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <head>
-        {/* The boarding screen plays once per browser session; later loads skip it. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{if(sessionStorage.getItem('orbyt-intro'))document.documentElement.dataset.intro='done';else sessionStorage.setItem('orbyt-intro','1')}catch(e){}",
-          }}
-        />
-      </head>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
       </body>

@@ -12,7 +12,6 @@ import {
 import { Wordmark } from "@/components/brand";
 import { RiseWords } from "@/components/motion";
 import { ThemeToggle } from "@/components/site-controls";
-import { StationClock } from "@/components/station-clock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -118,14 +117,19 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           <Wordmark />
         </Link>
         <div className="relative z-10 grid gap-8">
-          <p className="max-w-md text-5xl leading-[0.95] font-extrabold tracking-[-0.012em] text-balance font-stretch-condensed">
-            <RiseWords text="Every send, reply and follow-up, on schedule." />
+          <p className="max-w-md text-6xl leading-[0.94] font-extrabold tracking-[-0.04em] text-balance font-heading">
+            <RiseWords text="Keep every lead in" />
+            <span className="rise">
+              <span style={step(4)}>
+                <span className="serif-em text-lime">orbit.</span>
+              </span>
+            </span>
           </p>
           <ul className="grid max-w-sm gap-3 text-sm text-white/80">
             {POINTS.map((p, i) => (
               <li key={p} className="enter flex gap-3" style={step(i + 3)}>
                 <Check
-                  className="mt-0.5 size-4 shrink-0 text-board-green"
+                  className="mt-0.5 size-4 shrink-0 text-lime"
                   aria-hidden
                 />
                 {p}
@@ -136,14 +140,30 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         <p className="relative z-10 text-sm text-white/60">
           Open source under AGPL-3.0
         </p>
-        {/* The station clock, in the corner: it shows the visitor's own time. */}
+        {/* Three rings turning slowly in the corner, each with one lime satellite: the brand, quietly. */}
         <div
           aria-hidden
-          className="enter pointer-events-none absolute right-10 bottom-20 w-56"
-          style={step(2)}
+          className="orbit pointer-events-none absolute -right-28 -bottom-28 size-[30rem]"
         >
-          {/* The face is paper, so its digits must not inherit the panel's white text. */}
-          <StationClock className="w-full text-foreground" />
+          {[100, 72, 44].map((size, i) => (
+            <div
+              key={size}
+              className="absolute top-1/2 left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2"
+              style={{ width: `${size}%` }}
+            >
+              <div
+                className="orbit-ring size-full rounded-full border border-dashed border-white/20"
+                style={
+                  {
+                    "--orbit-time": `${70 + i * 40}s`,
+                    animationDirection: i === 1 ? "reverse" : undefined,
+                  } as CSSProperties
+                }
+              >
+                <span className="absolute top-0 left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime" />
+              </div>
+            </div>
+          ))}
         </div>
       </aside>
 

@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Picker } from "@/components/ui/picker";
 import { Textarea } from "@/components/ui/textarea";
 import {
   ApiError,
@@ -54,12 +55,31 @@ function StepNode({ data, selected }: NodeProps) {
   const d = data as { kind: string; config: Config };
   return (
     <div
-      className={`min-w-44 rounded-md border bg-card p-2 text-xs shadow-sm ${selected ? "ring-2 ring-signal" : ""}`}
+      className={`min-w-48 rounded-lg px-3 py-2 text-sm shadow-sm ring-1 ${
+        d.kind === "trigger"
+          ? "bg-forest text-white ring-forest"
+          : "bg-card ring-foreground/15"
+      } ${selected ? "ring-2 ring-signal" : ""}`}
       data-kind={d.kind}
     >
       {d.kind !== "trigger" && <Handle type="target" position={Position.Top} />}
-      <div className="font-medium">{LABELS[d.kind] ?? d.kind}</div>
-      <div className="max-w-52 truncate text-muted-foreground">
+      <div className="flex items-center gap-2 font-bold">
+        {/* The kind shows as a dot beside the name; the name itself says it too. */}
+        <span
+          aria-hidden
+          className={`size-2 shrink-0 rounded-full ${
+            d.kind === "trigger"
+              ? "bg-lime"
+              : d.kind === "condition"
+                ? "bg-warn"
+                : "bg-signal"
+          }`}
+        />
+        {LABELS[d.kind] ?? d.kind}
+      </div>
+      <div
+        className={`max-w-52 truncate text-xs ${d.kind === "trigger" ? "text-white/70" : "text-muted-foreground"}`}
+      >
         {summary(d.kind, d.config)}
       </div>
       {d.kind === "condition" ? (
@@ -160,13 +180,11 @@ function ConfigForm({
           )}
           {field(
             "Operator",
-            <select
+            <Picker
               id="cfg-op"
-              className="rounded-md border bg-transparent p-2 text-sm"
               value={String(config.op ?? "eq")}
-              onChange={(e) => set({ op: e.target.value })}
-            >
-              {[
+              onValueChange={(v) => set({ op: v })}
+              options={[
                 "eq",
                 "neq",
                 "contains",
@@ -175,10 +193,8 @@ function ConfigForm({
                 "lt",
                 "exists",
                 "not_exists",
-              ].map((o) => (
-                <option key={o}>{o}</option>
-              ))}
-            </select>,
+              ].map((o) => ({ value: o, label: o }))}
+            />,
             "cfg-op",
           )}
           {field(
@@ -287,16 +303,15 @@ function ConfigForm({
           )}
           {field(
             "Method",
-            <select
+            <Picker
               id="cfg-method"
-              className="rounded-md border bg-transparent p-2 text-sm"
               value={String(config.method ?? "POST")}
-              onChange={(e) => set({ method: e.target.value })}
-            >
-              {["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>,
+              onValueChange={(v) => set({ method: v })}
+              options={["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => ({
+                value: m,
+                label: m,
+              }))}
+            />,
             "cfg-method",
           )}
           {field(
@@ -327,25 +342,21 @@ function ConfigForm({
         <div className="grid gap-3">
           {field(
             "Channel",
-            <select
+            <Picker
               id="cfg-channel"
-              className="rounded-md border bg-transparent p-2 text-sm"
               value={String(config.channelId ?? "")}
-              onChange={(e) => set({ channelId: e.target.value })}
-            >
-              <option value="">Choose…</option>
-              {channels
+              onValueChange={(v) => set({ channelId: v })}
+              options={channels
                 .filter((c) =>
                   kind === "voice_call"
                     ? c.type === "retell"
                     : c.type !== "retell",
                 )
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.address})
-                  </option>
-                ))}
-            </select>,
+                .map((c) => ({
+                  value: c.id,
+                  label: `${c.name} (${c.address})`,
+                }))}
+            />,
             "cfg-channel",
           )}
           {field(
@@ -421,19 +432,12 @@ function ConfigForm({
     case "enroll_sequence":
       return field(
         "Sequence",
-        <select
+        <Picker
           id="cfg-seq"
-          className="rounded-md border bg-transparent p-2 text-sm"
           value={String(config.sequenceId ?? "")}
-          onChange={(e) => set({ sequenceId: e.target.value })}
-        >
-          <option value="">Choose…</option>
-          {sequences.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>,
+          onValueChange={(v) => set({ sequenceId: v })}
+          options={sequences.map((s) => ({ value: s.id, label: s.name }))}
+        />,
         "cfg-seq",
       );
     default:
@@ -696,18 +700,14 @@ function Editor({ wf: initial }: { wf: Workflow }) {
               <CardTitle className="text-sm">When it starts</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3">
-              <select
+              <Picker
                 aria-label="Trigger type"
-                className="rounded-md border bg-transparent p-2 text-sm"
                 value={triggerType}
-                onChange={(e) => setTriggerType(e.target.value as TriggerType)}
-              >
-                {Object.entries(TRIGGER_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(v) => setTriggerType(v as TriggerType)}
+                options={Object.entries(TRIGGER_LABELS).map(
+                  ([value, label]) => ({ value, label }),
+                )}
+              />
               {triggerType === "schedule" && (
                 <Label className="grid gap-1 text-xs">
                   Every (minutes, 5 or more)
@@ -729,16 +729,12 @@ function Editor({ wf: initial }: { wf: Workflow }) {
                 </p>
               )}
               {triggerType === "event" && (
-                <select
+                <Picker
                   aria-label="Trigger event"
-                  className="rounded-md border bg-transparent p-2 text-sm"
                   value={triggerEvent}
-                  onChange={(e) => setTriggerEvent(e.target.value)}
-                >
-                  {EVENTS.map((ev) => (
-                    <option key={ev}>{ev}</option>
-                  ))}
-                </select>
+                  onValueChange={setTriggerEvent}
+                  options={EVENTS.map((ev) => ({ value: ev, label: ev }))}
+                />
               )}
             </CardContent>
           </Card>
